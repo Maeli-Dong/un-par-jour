@@ -1,31 +1,145 @@
-// Bloc BEM : fiche (l'article du jour, présenté comme un dossier)
+// Bloc BEM : fiche (l'article du jour, posé sur le bureau — 2e photo de référence)
+// Sur téléphone : le polaroïd au-dessus, le dossier en dessous.
+// Sur grand écran : le polaroïd à gauche, le dossier à droite.
 .fiche {
-  padding: $espace * 1.5;
-  background: $papier;
-  color: $encre;
-  font-family: $police-texte;
-  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
+  position: relative;
+  display: grid;
+  gap: $espace;
+  padding: ($espace * 1.5) 0 ($espace * 2);
 
-  // La photo façon polaroïd : cadre blanc, plus épais en bas
+  // Une vieille carte dépliée sous les papiers (pur décor)
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: -12%;
+    width: 75%;
+    height: 70%;
+    background:
+      radial-gradient(circle at 70% 30%, rgba(120, 80, 30, 0.35), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(90, 60, 30, 0.18) 0 1px, transparent 1px 26px),
+      repeating-linear-gradient(90deg, rgba(90, 60, 30, 0.18) 0 1px, transparent 1px 26px),
+      linear-gradient(135deg, #d8c7a0, #b9a47a);
+    transform: rotate(-8deg);
+    opacity: 0.55;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.4);
+  }
+
+  @media (min-width: 40rem) {
+    grid-template-columns: 15rem 1fr;
+    align-items: start;
+  }
+
+  // ----- Le polaroïd -----
   &__photo {
-    margin: 0 auto $espace;
-    padding: 0.6rem 0.6rem 2rem;
-    max-width: 18rem;
-    background: #fff;
-    transform: rotate(-2deg);
-    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: min(15rem, 75%);
+    margin: 0;
+    padding: 0.7rem 0.7rem 0;
+    background: $blanc-polaroid;
+    box-shadow: 0 0.6rem 1.2rem rgba(0, 0, 0, 0.55);
+    margin-top: -$espace;   // la photo remonte un peu : elle est plus haut que la feuille de texte
+    transform: rotate(-4deg);
+
+    @media (max-width: 39.99rem) {
+      z-index: 2;   // sur téléphone, la photo est posée PAR-DESSUS le haut de la feuille
+    }
+
+    @media (min-width: 40rem) {
+      width: 100%;
+    }
+  }
+
+  // Point d'accroche du fil (invisible : la punaise est dessinée par le SVG)
+  &__punaise {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+
+    // Modificateur : dans le coin droit (feuille du dossier)
+    &--coin {
+      left: auto;
+      right: 0.6rem;
+    }
   }
 
   &__image {
-    display: block;
     width: 100%;
-    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;   // l'image remplit le carré sans être déformée
+    filter: sepia(0.35) saturate(0.8) contrast(1.05);
+  }
+
+  // Polaroïd sans image : carré noir "non développé", avec des traces de doigts
+  &__sans-image {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: $espace;
+    background:
+      radial-gradient(ellipse at 30% 35%, rgba(255, 255, 255, 0.07) 0 8%, transparent 9%),
+      radial-gradient(ellipse at 68% 70%, rgba(255, 255, 255, 0.05) 0 7%, transparent 8%),
+      #151311;
+    color: rgba($papier, 0.6);
+    font-size: 0.85rem;
+    font-style: italic;
+    text-align: center;
+  }
+
+  &__legende {
+    padding: 0.6rem 0.3rem 0.9rem;
+    color: #2b2b2b;
+    font-family: $police-manuscrite;
+    font-size: 1.05rem;
+    text-align: center;
+  }
+
+  // ----- La feuille du dossier -----
+  &__dossier {
+    position: relative;
+    z-index: 1;
+    padding: ($espace * 1.75) ($espace * 1.5) ($espace * 1.25);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(130, 85, 30, 0.2), transparent 35%),
+      radial-gradient(circle at 90% 92%, rgba(130, 85, 30, 0.25), transparent 40%),
+      linear-gradient(175deg, #efe6d1, $papier-vieux);
+    color: $encre;
+    font-family: $police-texte;
+    // coins légèrement irréguliers, comme une vraie feuille
+    border-radius: 2px 6px 3px 5px / 5px 2px 6px 3px;
+    box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.55);
+    transform: rotate(1.2deg);
+
+    @media (max-width: 39.99rem) {
+      margin-top: -1.5rem;   // sur téléphone, le haut de la feuille passe sous le polaroïd
+    }
+  }
+
+  // Le tampon rouge en haut de la feuille
+  &__tampon {
+    display: inline-block;
+    margin: 0 0 $espace;
+    padding: 0.15rem 0.5rem;
+    border: 2px solid $fil-rouge;
+    color: $fil-rouge;
+    font-size: 0.7rem;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+    opacity: 0.8;
   }
 
   &__titre {
     margin: 0 0 0.25rem;
     font-family: $police-titre;
-    font-size: 1.75rem;
+    font-size: 1.8rem;
+    line-height: 1.15;
   }
 
   &__description {
@@ -47,10 +161,49 @@
     margin: $espace 0 0;
     padding-top: $espace * 0.5;
     border-top: 1px dashed rgba($encre, 0.4);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
 
   &__lien {
     color: $fil-rouge;
+  }
+
+  // ----- La loupe posée sur le bureau (dessinée en CSS) -----
+  &__loupe {
+    position: absolute;
+    z-index: 4;
+    top: 1.2rem;
+    right: 0.2rem;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 0.45rem solid #8a6a32;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05) 60%);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.5), inset 0 0 0.6rem rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+
+    // Le manche en bois
+    &::after {
+      content: '';
+      position: absolute;
+      top: 85%;
+      left: 85%;
+      width: 0.8rem;
+      height: 3.6rem;
+      border-radius: 0.4rem;
+      background: linear-gradient(90deg, #4a2c16, #7a4d2a, #4a2c16);
+      transform: rotate(-45deg);
+      transform-origin: top center;
+    }
+
+    // Sur grand écran : sous le polaroïd, à gauche
+    @media (min-width: 40rem) {
+      top: auto;
+      right: auto;
+      bottom: 1rem;
+      left: 4rem;
+      width: 5.5rem;
+      height: 5.5rem;
+    }
   }
 }

@@ -11,3 +11,14 @@ $police-titre: Georgia, 'Times New Roman', serif;
 $police-texte: 'Courier New', Courier, monospace;
 
 $espace: 1rem;
+
+// Bureau en bois (vue du jour, 2e photo de référence)
+$bois-clair: #6e4b2e;
+$bois-fonce: #3a2515;
+$argent: #d2d2cf;      // punaises de la vue du jour
+$papier-vieux: #e3d6b8; // papier plus taché (dossier, fiches du carnet)
+$blanc-polaroid: #f3f0e8;
+
+// Écriture à la main (légendes des polaroïds, bloc-notes).
+// Polices déjà installées sur l'appareil : rien à télécharger, donc ça marche hors ligne.
+$police-manuscrite: 'Segoe Print', 'Bradley Hand', 'Marker Felt', cursive;

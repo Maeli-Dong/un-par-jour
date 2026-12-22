@@ -1,55 +1,215 @@
-// Bloc BEM : carnet (le tableau d'enquête avec les fiches gardées)
+// Bloc BEM : carnet (le tableau d'enquête — 1re photo de référence)
+// Des documents et des photos d'archives éparpillés, reliés à un centre doré.
 .carnet {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: $espace * 1.5;
+  position: relative;   // les fils (SVG) se placent par rapport à ce bloc
+  padding-bottom: $espace * 2;
 
-  // Une fiche punaisée au tableau
-  &__fiche {
+  // L'étoile dorée au centre de l'enquête
+  &__centre {
     position: relative;
-    padding: ($espace * 1.5) $espace $espace;
-    background: $papier;
-    color: $encre;
-    font-family: $police-texte;
-    box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
-    transform: rotate(-1deg);
+    z-index: 4;
+    width: 3.2rem;
+    height: 3.2rem;
+    margin: $espace auto ($espace * 2.5);
 
-    // Une fiche sur deux penche dans l'autre sens
-    &:nth-child(even) {
-      transform: rotate(1deg);
-    }
-
-    // La punaise dorée (dessinée en CSS, pas d'image)
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0.4rem;
-      left: 50%;
-      width: 0.9rem;
-      height: 0.9rem;
-      margin-left: -0.45rem;
-      border-radius: 50%;
-      background: $laiton;
-      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+    &[hidden] {
+      display: none;
     }
   }
 
+  &__embleme {
+    width: 100%;
+    height: 100%;
+    fill: $laiton;
+    filter: drop-shadow(0 0 0.6rem rgba($laiton, 0.7));
+  }
+
+  &__liste {
+    display: grid;
+    // autant de colonnes que la largeur le permet, chacune d'au moins 9 rem
+    // (2 colonnes sur téléphone, 4 sur ordinateur)
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: ($espace * 2.2) ($espace * 1.1);
+    margin: 0;
+    padding: 0 ($espace * 0.5);
+    list-style: none;
+  }
+
+  // Une pièce punaisée au tableau
+  &__fiche {
+    position: relative;
+    z-index: 1;
+    align-self: start;
+    padding: ($espace * 1.5) ($espace * 0.9) ($espace * 0.9);
+    background:
+      radial-gradient(circle at 85% 12%, rgba(130, 85, 30, 0.22), transparent 40%),
+      linear-gradient(175deg, #ece2cb, $papier-vieux);
+    color: $encre;
+    font-family: $police-texte;
+    font-size: 0.85rem;
+    box-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.65);
+    // --rotation est donnée par app.js (un angle par article)
+    transform: rotate(var(--rotation, 0deg));
+    transition: box-shadow 0.25s, filter 0.25s;
+
+    // Survol : la fiche s'éclaire et son ombre grandit.
+    // (Elle ne bouge pas : les punaises, dessinées dans le SVG, resteraient sur place.)
+    &:hover {
+      box-shadow: 0 1.1rem 2.2rem rgba(0, 0, 0, 0.8), 0 0 1.2rem rgba($laiton, 0.25);
+      filter: brightness(1.06);
+    }
+
+    // Une fiche sur trois descend un peu : l'ensemble a l'air éparpillé
+    &:nth-child(3n + 2) {
+      margin-top: $espace * 1.5;
+    }
+
+    // Modificateur : une photo d'archive (l'article avait une image)
+    &--photo {
+      padding: 0.55rem 0.55rem ($espace * 0.9);
+      background: #e9e4d6;
+    }
+  }
+
+  // Point d'accroche des fils dorés
+  &__punaise {
+    position: absolute;
+    top: 0.45rem;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+  }
+
+  // Photo d'archive : noir et blanc vieilli (sépia)
+  &__image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    margin-bottom: 0.6rem;
+    filter: grayscale(1) sepia(0.55) contrast(1.1) brightness(0.92);
+    border: 1px solid rgba(0, 0, 0, 0.25);
+  }
+
   &__titre {
-    margin: 0 0 0.25rem;
+    margin: 0 0 0.15rem;
     font-family: $police-titre;
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  // Le titre est un bouton qui ouvre l'article.
+  // Son ::after s'étend sur TOUTE la fiche : on peut cliquer n'importe où dessus.
+  &__ouvrir {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: zoom-in;   // curseur « loupe + » : on va zoomer
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;          // top, right, bottom, left à 0 : toute la fiche
+    }
   }
 
   &__date {
     display: block;
-    font-size: 0.8rem;
-    opacity: 0.7;
+    font-size: 0.7rem;
+    opacity: 0.65;
   }
 
   &__note {
-    margin: ($espace * 0.5) 0 0;
-    line-height: 1.5;
-    white-space: pre-line;                   // garde les retours à la ligne de la note
+    margin: 0.5rem 0 0;
+    line-height: 1.45;
+    white-space: pre-line;  // garde les retours à la ligne de la note
+    overflow-wrap: anywhere; // un très long mot ne sort pas de la fiche
+  }
+
+  // ----- Bonus : modifier / retirer -----
+  // position + z-index : ces éléments passent AU-DESSUS de la zone cliquable de la fiche
+  &__actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;    // les boutons vont à la ligne si la fiche est étroite
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed rgba($encre, 0.3);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid rgba($encre, 0.35);
+    background: transparent;
+    color: $encre;
+    font-family: $police-texte;
+    font-size: 0.7rem;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $encre;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    &--retirer:hover {
+      border-color: $fil-rouge;
+      color: $fil-rouge;
+    }
+  }
+
+  &__icone {
+    width: 0.8rem;
+    height: 0.8rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &__edition {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  &__etiquette {
+    width: 100%;
+    font-size: 0.7rem;
+  }
+
+  &__champ {
+    width: 100%;
+    padding: 0.3rem;
+    border: 1px dashed rgba($encre, 0.5);
+    background: rgba(255, 255, 255, 0.45);
+    color: $encre;
+    font: inherit;
+    resize: vertical;
+  }
+
+  &__message {
+    position: relative;
+    z-index: 2;
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
   }
 }

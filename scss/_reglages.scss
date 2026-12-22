@@ -42,6 +42,13 @@
     }
   }
 
+  &__sous-titre {
+    margin: ($espace * 2) 0 0;
+    font-family: $police-titre;
+    font-weight: normal;
+    color: $laiton;
+  }
+
   &__aide {
     font-size: 0.85rem;
     color: rgba($papier, 0.7);

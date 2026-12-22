@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS carnet (
   -- la base est une 2e sécurité.
   note VARCHAR(500) NOT NULL,
 
+  -- Adresse de l'image Wikipédia de l'article (facultative : NULL si pas d'image).
+  -- Sert à afficher les photos d'archives dans le carnet.
+  image VARCHAR(500) NULL DEFAULT NULL,
+
   -- Date et heure de l'enregistrement, remplies automatiquement
   date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -27,3 +31,9 @@ CREATE TABLE IF NOT EXISTS carnet (
 ENGINE = InnoDB
 DEFAULT CHARSET = utf8mb4
 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Si la table existait AVANT l'ajout de la colonne image
+-- (ma base locale), exécuter une seule fois :
+--   ALTER TABLE carnet ADD COLUMN image VARCHAR(500) NULL DEFAULT NULL AFTER note;
+-- ---------------------------------------------------------

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Un mouvement par jour</title>
+  <title>Un mouvement artistique par jour</title>
   <meta name="description" content="Chaque jour, un mouvement artistique à découvrir.">
   <meta name="theme-color" content="#14110f">
   <!-- Chemins relatifs (sans / au début) : ça marche en local ET en ligne -->
@@ -14,25 +15,38 @@
   <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
 </head>
+
 <body>
 
   <header class="entete">
     <p class="entete__surtitre">Dossier n° <span id="numero-jour">—</span></p>
-    <h1 class="entete__titre">Un mouvement par jour</h1>
+    <h1 class="entete__titre">Un mouvement artistique par jour</h1>
+    <!-- Bouton d'installation : caché, app.js l'affiche seulement quand le navigateur
+         propose d'installer l'app (événement beforeinstallprompt) -->
+    <button class="entete__installer" id="bouton-installer" type="button" hidden>
+      <!-- Une flèche vers le bas, au-dessus d'un trait : « télécharger » -->
+      <svg class="entete__icone" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19" />
+      </svg>
+      <span>Installer</span>
+    </button>
   </header>
 
-  <!-- Les 3 écrans de l'app. Un seul est visible à la fois (attribut hidden). -->
+  <!-- Les 4 écrans de l'app. Un seul est visible à la fois (attribut hidden). -->
   <main>
-    <section class="vue" id="vue-jour" data-vue="jour">
-      <h2 class="vue__titre">Le mouvement du jour</h2>
+    <!-- vue--gros-plan : un zoom sur le tableau d'enquête. Le fil rouge est dessiné par app.js. -->
+    <section class="vue vue--gros-plan" id="vue-jour" data-vue="jour" aria-label="Le mouvement artistique du jour">
       <!-- Messages (chargement, erreur, liste hors ligne). role="status" : un lecteur d'écran les annonce -->
       <p class="message" id="message-jour" role="status">Ouverture du dossier…</p>
       <!-- La fiche est construite ici par app.js (avec textContent, jamais innerHTML) -->
       <div id="fiche-jour"></div>
 
       <!-- Garder l'article dans le carnet. Caché (hidden) tant que la fiche n'est pas affichée. -->
+      <!-- Le formulaire est une feuille de bloc-notes punaisée. data-punaise : point d'attache du fil rouge. -->
       <form class="garder" id="form-garder" hidden>
-        <label class="garder__label" for="champ-note">Ma note (obligatoire, 500 caractères maximum)</label>
+        <span class="garder__punaise" data-punaise aria-hidden="true"></span>
+        <label class="garder__label" for="champ-note">Note d'enquête <small class="garder__precision">(obligatoire, 500
+            caractères maximum)</small></label>
         <!-- maxlength empêche de taper plus de 500 caractères ; le PHP vérifie quand même -->
         <textarea class="garder__champ" id="champ-note" name="note" rows="4" maxlength="500" required></textarea>
         <p class="garder__compteur" id="compteur-note">0 / 500</p>
@@ -41,17 +55,44 @@
       </form>
     </section>
 
-    <section class="vue" id="vue-carnet" data-vue="carnet" hidden>
-      <h2 class="vue__titre">Mon carnet</h2>
+    <!-- vue--tableau : la pièce sombre et le tableau d'enquête (1re photo de référence) -->
+    <section class="vue vue--tableau" id="vue-carnet" data-vue="carnet" aria-label="Mon carnet" hidden>
       <p class="message" id="message-carnet" role="status">Ouverture du carnet…</p>
       <!-- Étape 7 : date des données du carnet (utile hors ligne : on voit leur âge) -->
       <p class="message message--discret" id="date-carnet" hidden></p>
-      <!-- Les fiches gardées sont ajoutées ici par app.js (avec textContent) -->
-      <ul class="carnet" id="liste-carnet"></ul>
+      <!-- Le tableau : un centre doré, et les fiches gardées reliées à lui par des fils (dessinés par app.js) -->
+      <div class="carnet" id="carnet">
+        <div class="carnet__centre" id="carnet-centre" data-centre aria-hidden="true" hidden>
+          <svg class="carnet__embleme" viewBox="0 0 40 40">
+            <path d="M20 2 L23 17 L38 20 L23 23 L20 38 L17 23 L2 20 L17 17 Z" />
+          </svg>
+        </div>
+        <!-- Les fiches gardées sont ajoutées ici par app.js (avec textContent) -->
+        <ul class="carnet__liste" id="liste-carnet"></ul>
+      </div>
     </section>
 
-    <section class="vue" id="vue-reglages" data-vue="reglages" hidden>
-      <h2 class="vue__titre">Réglages</h2>
+    <!-- Un article du carnet, ouvert par un clic sur sa fiche (zoom). Même mise en scène que Du jour. -->
+    <section class="vue vue--gros-plan" id="vue-article" data-vue="article" aria-label="Dossier du carnet" hidden>
+      <button class="retour" id="bouton-retour" type="button">
+        <svg class="retour__icone" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5 L8 12 L15 19" />
+        </svg>
+        Retour au carnet
+      </button>
+      <p class="message" id="message-article" role="status" hidden></p>
+      <!-- La fiche Wikipédia (construite par app.js avec textContent) -->
+      <div id="fiche-article"></div>
+      <!-- Ma note, sur une feuille de bloc-notes punaisée (relié par le fil rouge) -->
+      <aside class="memo" id="memo-article" hidden>
+        <span class="memo__punaise" data-punaise aria-hidden="true"></span>
+        <p class="memo__titre">Ma note d'enquête</p>
+        <time class="memo__date" id="memo-date"></time>
+        <p class="memo__note" id="memo-note"></p>
+      </aside>
+    </section>
+
+    <section class="vue" id="vue-reglages" data-vue="reglages" aria-label="Réglages" hidden>
       <!-- État de la clé : dit seulement s'il y en a une, sans jamais l'afficher -->
       <p class="message" id="etat-cle" role="status"></p>
 
@@ -64,19 +105,60 @@
       </form>
 
       <!-- Caché tant qu'aucune clé n'est enregistrée -->
-      <button class="reglages__bouton reglages__bouton--effacer" id="bouton-effacer" type="button" hidden>Effacer la clé de cet appareil</button>
+      <button class="reglages__bouton reglages__bouton--effacer" id="bouton-effacer" type="button" hidden>Effacer la clé
+        de cet appareil</button>
 
-      <p class="reglages__aide">La clé reste uniquement dans ce navigateur. Elle n'est jamais réaffichée, ni écrite dans le code de l'app.</p>
+      <p class="reglages__aide">La clé reste uniquement dans ce navigateur. Elle n'est jamais réaffichée, ni écrite dans
+        le code de l'app.</p>
+
+      <!-- Installer l'app et utiliser les raccourcis de l'icône (ma fonction personnelle) -->
+      <h3 class="reglages__sous-titre">Installer l'application</h3>
+      <p class="reglages__aide" id="etat-installation" role="status">Si le bouton « Installer » n'apparaît pas en haut à
+        droite : dans Chrome sur ordinateur, menu ⋮ → « Caster, enregistrer et partager » → « Installer la page en tant
+        qu'application » ; sur Android, menu ⋮ → « Ajouter à l'écran d'accueil » → « Installer ». Sur iPhone (Safari) :
+        Partager → « Sur l'écran d'accueil ».</p>
+
+      <h3 class="reglages__sous-titre">Les raccourcis de l'icône</h3>
+      <p class="reglages__aide">Une fois l'app installée : <strong>appui long</strong> sur son icône (Android) ou
+        <strong>clic droit</strong> sur son icône (ordinateur : barre des tâches ou menu Démarrer). Deux raccourcis
+        apparaissent : « Article du jour » et « Mon carnet ». Ils ouvrent directement le bon écran. L'iPhone ne les
+        affiche pas.</p>
     </section>
   </main>
 
-  <!-- Menu du bas : chaque bouton indique quelle vue il ouvre -->
-  <nav class="menu">
-    <button class="menu__bouton" type="button" data-cible="jour">Du jour</button>
-    <button class="menu__bouton" type="button" data-cible="carnet">Carnet</button>
-    <button class="menu__bouton" type="button" data-cible="reglages">Réglages</button>
+  <!-- Menu du bas, discret : une icône et un petit mot par bouton.
+       Les icônes sont des SVG dessinés ici (stroke="currentColor" : elles prennent la couleur du texte). -->
+  <nav class="menu" aria-label="Navigation">
+    <button class="menu__bouton" type="button" data-cible="jour">
+      <!-- Un polaroïd -->
+      <svg class="menu__icone" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="3" width="14" height="18" rx="1" />
+        <rect x="7.5" y="5.5" width="9" height="9" />
+        <circle cx="12" cy="2.5" r="1.2" />
+      </svg>
+      <span class="menu__texte">Du jour</span>
+    </button>
+    <button class="menu__bouton" type="button" data-cible="carnet">
+      <!-- Trois punaises reliées par un fil -->
+      <svg class="menu__icone" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 7 L12 17 L19 6" />
+        <circle cx="5" cy="7" r="2.2" />
+        <circle cx="12" cy="17" r="2.2" />
+        <circle cx="19" cy="6" r="2.2" />
+      </svg>
+      <span class="menu__texte">Carnet</span>
+    </button>
+    <button class="menu__bouton" type="button" data-cible="reglages">
+      <!-- Une clé -->
+      <svg class="menu__icone" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="8" cy="12" r="4" />
+        <path d="M12 12 H21 M18 12 V15.5 M15.5 12 V14.5" />
+      </svg>
+      <span class="menu__texte">Réglages</span>
+    </button>
   </nav>
 
   <script src="js/app.js"></script>
 </body>
+
 </html>

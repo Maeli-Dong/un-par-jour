@@ -29,15 +29,15 @@ Après chaque modification : changer `CACHE_APP` dans `sw.js`, puis renvoyer les
 
 | Fichier / dossier | Rôle |
 |---|---|
-| `index.html` | La page : en-tête, 3 vues (Du jour, Carnet, Réglages), menu du bas |
-| `js/app.js` | Le JavaScript de l'app (sans framework) |
-| `scss/` | Sources Sass : `style.scss` importe les partiels (`_variables`, `_base`, un partiel par bloc BEM) |
+| `index.html` | La page : en-tête, 4 vues (Du jour, Carnet, Article du carnet, Réglages), menu du bas |
+| `js/app.js` | Le JavaScript de l'app (sans framework). `tendreFils()` dessine en SVG les fils et les punaises entre les éléments `[data-punaise]` |
+| `scss/` | Sources Sass : `style.scss` importe les partiels (`_variables`, `_mixins`, `_base`, un partiel par bloc BEM : `entete`, `vue`, `message`, `fiche`, `garder`, `carnet`, `reglages`, `fils`, `memo`, `retour`, `menu`) |
 | `css/style.css` | CSS compilé (ne pas modifier à la main) |
 | `icons/icone.svg` | Dessin source de l'icône (sert aussi d'icône d'onglet) |
 | `icons/icone-192.png`, `icons/icone-512.png` | Icônes de l'app, générées depuis le SVG |
 | `manifest.json` | Rend l'app installable : nom, icônes, couleurs, `standalone`, et les 2 raccourcis de l'icône (`?vue=jour`, `?vue=carnet`) |
 | `sw.js` | Service worker écrit à la main : app en « cache d'abord » ; carnet et article du jour en « réseau d'abord » avec copie de secours ; images des articles vus en cache (30 max) |
-| `api/carnet.php` | API du carnet : GET = lecture publique en JSON, POST = ajout avec l'en-tête `X-Cle` |
+| `api/carnet.php` | API du carnet : GET = lecture publique en JSON ; avec l'en-tête `X-Cle` : POST = ajout, PUT `?id=` = modifier la note, DELETE `?id=` = retirer ; autre méthode = 405 |
 | `api/identifiants.exemple.php` | Modèle des identifiants (sans secret). À copier en `api/identifiants.php` (ignoré par Git) |
 | `base/carnet.sql` | Structure de la table `carnet`, à importer dans phpMyAdmin |
 | `en-ligne/identifiants.php` | Identifiants du serveur en ligne (ignoré par Git), à envoyer par FTP dans `oeuvre/api/` |
@@ -53,4 +53,6 @@ Après chaque modification : changer `CACHE_APP` dans `sw.js`, puis renvoyer les
 - Le résumé Wikipédia est lu par la page, jamais par le PHP. Pas de boucle sur la liste (erreur 429).
 - Titre du jour : jour 0 = mercredi 9 décembre 2026 = 1er titre ; `(numero % longueur + longueur) % longueur`.
 - La liste des titres est lue sur la feuille Google, jamais recopiée.
+- Les vues prennent tout l'écran avec le même fond ; l'en-tête est transparent, posé par-dessus. Changer de vue lance un zoom (classes `vue--zoom-avant`, `vue--zoom-arriere`, `vue--fondu`). Ouvrir un article du carnet : `vue--plonge` sur le carnet puis zoom avant ; retour : `vue--recul` puis zoom arrière, sans recharger le carnet.
+- Après une modification de la mise en page, vérifier que les fils (`tendreFils()`) restent accrochés aux punaises, sur téléphone et sur ordinateur.
 - Contenu Wikipédia inséré avec `textContent`, jamais `innerHTML`.

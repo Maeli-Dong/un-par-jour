@@ -6,30 +6,62 @@
 // Étape 5 : enregistrer la clé dans Réglages
 // Étape 6 : enregistrer le service worker (sw.js)
 // Étape 7 : hors ligne (date des données du carnet, messages)
+// Bonus : modifier une note, retirer un article ; décor (fils et punaises)
+// Plein écran : zoom animé entre les vues ; bouton « Installer »
 // =========================================================
 
 // Toutes les sections qui sont des "vues" (écrans)
 const vues = document.querySelectorAll('.vue');
 // Tous les boutons du menu du bas
 const boutons = document.querySelectorAll('.menu__bouton');
+// Le grand titre de l'en-tête (son texte change selon la vue)
+const titrePage = document.querySelector('.entete__titre');
 
 // Affiche la vue demandée et cache les autres
-function afficherVue(nom) {
+// L'animation de chaque écran (classes définies dans _vue.scss) :
+//   - Du jour : on ZOOME dans le tableau d'enquête (on s'approche d'une pièce)
+//   - Carnet  : on RECULE pour voir tout le tableau
+//   - Réglages : simple fondu
+//   - Article du carnet : on zoome dans la fiche cliquée
+const ANIMATIONS = { jour: 'vue--zoom-avant', carnet: 'vue--zoom-arriere', reglages: 'vue--fondu', article: 'vue--zoom-avant' };
+
+// options (facultatif) :
+//   origine   : point vers lequel on zoome, ex. '120px 300px' (sinon : le centre, voir _vue.scss)
+//   recharger : false pour ne pas relire le carnet (retour depuis un article)
+function afficherVue(nom, options) {
+  options = options || {};
   vues.forEach(function (vue) {
     // hidden = true cache la section, false la montre
     vue.hidden = vue.dataset.vue !== nom;
+    if (!vue.hidden) {
+      // On relance l'animation : on retire la classe, on force le navigateur à
+      // recalculer la page (lire offsetWidth suffit), puis on remet la classe.
+      vue.classList.remove('vue--zoom-avant', 'vue--zoom-arriere', 'vue--fondu', 'vue--plonge', 'vue--recul');
+      vue.style.transformOrigin = options.origine || '';
+      void vue.offsetWidth;
+      vue.classList.add(ANIMATIONS[nom]);
+    }
   });
+  // Le grand titre de l'en-tête change selon la vue :
+  // « Le mouvement artistique du jour » sur Du jour, le nom de l'app ailleurs.
+  titrePage.textContent = nom === 'jour' ? 'Le mouvement artistique du jour' : 'Un mouvement artistique par jour';
+  // L'article du carnet fait partie du carnet : c'est le bouton Carnet qui reste allumé
+  const boutonActif = nom === 'article' ? 'carnet' : nom;
   boutons.forEach(function (bouton) {
     // aria-current indique quel bouton est actif (utile pour le style)
-    if (bouton.dataset.cible === nom) {
+    if (bouton.dataset.cible === boutonActif) {
       bouton.setAttribute('aria-current', 'page');
     } else {
       bouton.removeAttribute('aria-current');
     }
   });
   // Étape 4 : à chaque ouverture du Carnet, on relit le carnet sur le serveur
-  if (nom === 'carnet') {
+  if (nom === 'carnet' && options.recharger !== false) {
     chargerCarnet();
+  }
+  // Une vue cachée n'a pas de taille : on dessine son fil rouge quand elle s'affiche
+  if (nom === 'jour') {
+    tendreFils(vueJour);
   }
 }
 
@@ -56,6 +88,9 @@ const URL_WIKI = 'https://fr.wikipedia.org/api/rest_v1/page/summary/';
 
 // Nom de la "case" de localStorage où on range la dernière liste reçue
 const CLE_LISTE = 'liste-titres';
+
+// Case de localStorage : le jour où l'article du jour a été ouvert en ligne (étape 7)
+const CLE_JOUR_OUVERT = 'jour-ouvert';
 
 // Les deux zones de la vue "Du jour" (voir index.html)
 const messageJour = document.getElementById('message-jour');
@@ -163,7 +198,8 @@ function titreDuJour(titres, numero) {
 
 // Demande le résumé d'un article. Renvoie les données de Wikipédia,
 // ou lance une erreur avec un message en français.
-async function chargerArticle(titre) {
+// messageHorsLigne (facultatif) : le texte à afficher s'il n'y a pas de réseau.
+async function chargerArticle(titre, messageHorsLigne) {
   // encodeURIComponent transforme les accents, espaces, apostrophes et
   // parenthèses en code d'adresse (ex. "De Stijl" devient "De%20Stijl")
   const adresse = URL_WIKI + encodeURIComponent(titre);
@@ -175,7 +211,7 @@ async function chargerArticle(titre) {
     // fetch n'échoue de cette façon que s'il n'y a pas de réseau du tout.
     // (Étape 7 : si l'article a déjà été ouvert aujourd'hui, le service worker
     // renvoie sa copie et on n'arrive pas ici.)
-    throw new Error('Hors ligne : le dossier du jour n\'a pas encore été ouvert aujourd\'hui sur cet appareil. Reconnecte-toi pour le découvrir.');
+    throw new Error(messageHorsLigne || 'Hors ligne : le dossier du jour n\'a pas encore été ouvert aujourd\'hui sur cet appareil. Reconnecte-toi pour le découvrir.');
   }
 
   if (reponse.status === 404) {
@@ -196,8 +232,12 @@ async function chargerArticle(titre) {
 // Construit la fiche à partir des données de Wikipédia.
 // Chaque champ peut manquer : on vérifie avant de l'afficher,
 // pour ne jamais montrer "null", "undefined" ni un cadre vide.
-function afficherFiche(article, titreDemande) {
-  ficheJour.replaceChildren();               // vide la zone (au cas où)
+// zone : où mettre la fiche ; vue : l'écran dont il faut retendre le fil.
+// Par défaut : la vue Du jour. (Aussi utilisée pour un article du carnet.)
+function afficherFiche(article, titreDemande, zone, vue) {
+  zone = zone || ficheJour;
+  vue = vue || vueJour;
+  zone.replaceChildren();                    // vide la zone (au cas où)
 
   const fiche = creerElement('article', 'fiche');
 
@@ -210,22 +250,41 @@ function afficherFiche(article, titreDemande) {
     lien = article.content_urls.desktop.page;
   }
 
-  // Image : seulement si Wikipédia en fournit une
+  // --- Le polaroïd (la photo d'archive) ---
+  const photo = creerElement('figure', 'fiche__photo');
+  // data-punaise : point où le fil rouge s'accroche (voir tendreFils)
+  const punaisePhoto = creerElement('span', 'fiche__punaise');
+  punaisePhoto.dataset.punaise = '';
+  photo.append(punaisePhoto);
+
   if (article.thumbnail && article.thumbnail.source) {
-    const photo = creerElement('figure', 'fiche__photo');
     const image = creerElement('img', 'fiche__image');
     image.src = article.thumbnail.source;
     image.alt = 'Illustration de l\'article « ' + titre + ' »';
-    image.loading = 'lazy';
+    // Quand l'image arrive, la photo change de taille : on retend le fil
+    image.addEventListener('load', function () { tendreFils(vue); });
     photo.append(image);
-    fiche.append(photo);
+  } else {
+    // Pas d'image : un polaroïd noir, "non développé", avec une explication (pas de trou)
+    photo.classList.add('fiche__photo--vide');
+    photo.append(creerElement('span', 'fiche__sans-image', 'Aucune photo d\'archive'));
   }
+  // La légende écrite à la main sous la photo
+  photo.append(creerElement('figcaption', 'fiche__legende', titre));
+  fiche.append(photo);
 
-  fiche.append(creerElement('h3', 'fiche__titre', titre));
+  // --- La feuille du dossier ---
+  const dossier = creerElement('div', 'fiche__dossier');
+  // Punaise dans le coin droit : le fil longe le bord au lieu de barrer le texte
+  const punaiseDossier = creerElement('span', 'fiche__punaise fiche__punaise--coin');
+  punaiseDossier.dataset.punaise = '';
+  dossier.append(punaiseDossier);
+  dossier.append(creerElement('p', 'fiche__tampon', 'Pièce à conviction'));
+  dossier.append(creerElement('h3', 'fiche__titre', titre));
 
   // Description courte (ex. "mouvement artistique d'avant-garde...") : seulement si elle existe
   if (article.description) {
-    fiche.append(creerElement('p', 'fiche__description', article.description));
+    dossier.append(creerElement('p', 'fiche__description', article.description));
   }
 
   // Le texte du résumé, sans espaces autour
@@ -233,14 +292,14 @@ function afficherFiche(article, titreDemande) {
 
   if (article.type === 'disambiguation') {
     // Page d'homonymie : le titre désigne plusieurs articles différents
-    fiche.append(creerElement('p', 'fiche__texte fiche__texte--vide',
+    dossier.append(creerElement('p', 'fiche__texte fiche__texte--vide',
       'Ce titre correspond à plusieurs articles (page d\'homonymie). Ouvre Wikipédia pour choisir le bon.'));
   } else if (texte.length < 40) {
     // Texte vide ou presque (moins de 40 caractères) : on l'explique au lieu de laisser un trou
-    fiche.append(creerElement('p', 'fiche__texte fiche__texte--vide',
+    dossier.append(creerElement('p', 'fiche__texte fiche__texte--vide',
       'Wikipédia ne propose pas encore de résumé pour ce mouvement. L\'article complet est disponible ci-dessous.'));
   } else {
-    fiche.append(creerElement('p', 'fiche__texte', texte));
+    dossier.append(creerElement('p', 'fiche__texte', texte));
   }
 
   // Source obligatoire : le mot Wikipédia, le lien vers l'article et la licence
@@ -258,9 +317,15 @@ function afficherFiche(article, titreDemande) {
 
   // append accepte du texte simple : il est inséré comme texte, pas comme HTML
   source.append(lienArticle, ' — texte sous licence ', lienLicence);
-  fiche.append(source);
+  dossier.append(source);
+  fiche.append(dossier);
 
-  ficheJour.append(fiche);
+  // La loupe posée sur le bureau (pur décor, dessinée en CSS ; aria-hidden : ignorée par les lecteurs d'écran)
+  const loupe = creerElement('span', 'fiche__loupe');
+  loupe.setAttribute('aria-hidden', 'true');
+  fiche.append(loupe);
+
+  zone.append(fiche);
 }
 
 
@@ -281,12 +346,28 @@ async function demarrerJour() {
   // Numéro du dossier dans l'en-tête (le jour 0 est le dossier n° 1)
   document.getElementById('numero-jour').textContent = numero + 1;
 
+  // Étape 7 : hors ligne, l'article du jour ne s'affiche que s'il a été ouvert
+  // EN LIGNE aujourd'hui sur cet appareil. On retient ce jour dans localStorage.
+  // (Le service worker garde les derniers résumés ouverts, y compris ceux du carnet :
+  // sans cette vérification, il pourrait rendre un résumé ouvert un autre jour.)
+  const cleAujourdhui = new Date().toLocaleDateString('fr-BE');
+  if (!navigator.onLine && localStorage.getItem(CLE_JOUR_OUVERT) !== cleAujourdhui) {
+    afficherMessage('Hors ligne : le dossier du jour n\'a pas encore été ouvert aujourd\'hui sur cet appareil. Reconnecte-toi pour le découvrir.', true);
+    return;
+  }
+
   try {
     const article = await chargerArticle(titre);
+    if (navigator.onLine) {
+      localStorage.setItem(CLE_JOUR_OUVERT, cleAujourdhui);
+    }
     afficherFiche(article, titre);
-    // Étape 4 : on retient le titre à garder et on montre le formulaire sous la fiche
+    // Étape 4 : on retient le titre (et l'image) à garder et on montre le formulaire sous la fiche
     titreAGarder = article.title || titre;
+    imageAGarder = (article.thumbnail && article.thumbnail.source) || '';
     formGarder.hidden = false;
+    // Le fil rouge relie la photo, le dossier et la note
+    tendreFils(vueJour);
     if (liste.horsLigne) {
       // On prévient que la liste vient de l'appareil, avec sa date
       const date = new Date(liste.date).toLocaleDateString('fr-BE');
@@ -320,8 +401,14 @@ const messageGarder = document.getElementById('message-garder');
 const messageCarnet = document.getElementById('message-carnet');
 const listeCarnet = document.getElementById('liste-carnet');
 
-// Le titre de l'article affiché (rempli par demarrerJour quand la fiche est prête)
+// Le titre et l'image de l'article affiché (remplis par demarrerJour quand la fiche est prête)
 let titreAGarder = '';
+let imageAGarder = '';
+
+// Les deux vues décorées (le fil y est dessiné) et le tableau du carnet
+const vueJour = document.getElementById('vue-jour');
+const tableauCarnet = document.getElementById('carnet');
+const centreCarnet = document.getElementById('carnet-centre');
 
 
 // ---------- Outils ----------
@@ -397,7 +484,8 @@ formGarder.addEventListener('submit', async function (evenement) {
         'Content-Type': 'application/json',  // on envoie du JSON
         'X-Cle': cle                         // la clé, que le PHP compare avec la sienne
       },
-      body: JSON.stringify({ titre: titreAGarder, note: note })
+      // L'image (adresse Wikimedia) sert aux photos d'archives du carnet ; elle peut être vide
+      body: JSON.stringify({ titre: titreAGarder, note: note, image: imageAGarder })
     });
     const resultat = await lireJson(reponse);
 
@@ -466,19 +554,53 @@ function afficherDateCarnet(reponse) {
   }
 }
 
-// Construit une fiche par article gardé : titre, date, note
+// Construit une fiche par article gardé : photo (s'il y en a une), titre, date, note,
+// et les boutons Modifier / Retirer (bonus).
 function afficherCarnet(articles) {
   listeCarnet.replaceChildren();
 
   if (articles.length === 0) {
+    centreCarnet.hidden = true;
+    tendreFils(tableauCarnet);               // retire les anciens fils
     messageDans(messageCarnet, 'Le carnet est vide : garde ton premier mouvement depuis l\'écran « Du jour ».');
     return;
   }
   messageCarnet.hidden = true;
+  centreCarnet.hidden = false;
 
   articles.forEach(function (article) {
     const fiche = creerElement('li', 'carnet__fiche');
-    fiche.append(creerElement('h3', 'carnet__titre', article.titre));
+    // Chaque fiche penche un peu, toujours de la même façon pour un même article :
+    // l'angle est calculé à partir de son numéro (entre -4 et +4 degrés).
+    // setProperty donne une valeur à la variable CSS --rotation (utilisée dans _carnet.scss).
+    const angle = ((Number(article.id) * 37) % 9) - 4;
+    fiche.style.setProperty('--rotation', angle + 'deg');
+
+    const punaise = creerElement('span', 'carnet__punaise');
+    punaise.dataset.punaise = '';
+    fiche.append(punaise);
+
+    // Avec une image : la fiche devient une photo d'archive (sépia)
+    if (article.image) {
+      fiche.classList.add('carnet__fiche--photo');
+      const image = creerElement('img', 'carnet__image');
+      image.src = article.image;
+      image.alt = '';                        // décorative : le titre juste en dessous dit déjà de quoi il s'agit
+      image.loading = 'lazy';
+      image.addEventListener('load', function () { tendreFils(tableauCarnet); });
+      fiche.append(image);
+    }
+
+    // Le titre est un bouton qui ouvre l'article (zoom dans la fiche).
+    // En CSS, sa zone cliquable s'étend à toute la fiche (carnet__ouvrir::after).
+    const titre = creerElement('h3', 'carnet__titre');
+    const ouvrir = creerElement('button', 'carnet__ouvrir', article.titre);
+    ouvrir.type = 'button';
+    ouvrir.addEventListener('click', function () {
+      ouvrirArticleDuCarnet(fiche, article);
+    });
+    titre.append(ouvrir);
+    fiche.append(titre);
 
     // <time> avec datetime : la date est aussi lisible par les machines
     const date = dateLisible(article.date);
@@ -488,9 +610,157 @@ function afficherCarnet(articles) {
       fiche.append(temps);
     }
 
-    fiche.append(creerElement('p', 'carnet__note', article.note));
+    const note = creerElement('p', 'carnet__note', article.note);
+    fiche.append(note);
+
+    // Bonus : modifier la note et retirer l'article (avec la clé)
+    const actions = creerElement('div', 'carnet__actions');
+    const boutonModifier = creerElement('button', 'carnet__action');
+    boutonModifier.type = 'button';
+    boutonModifier.append(creerIcone('crayon'), ' Modifier');
+    boutonModifier.addEventListener('click', function () {
+      ouvrirModification(fiche, article);
+    });
+    const boutonRetirer = creerElement('button', 'carnet__action carnet__action--retirer');
+    boutonRetirer.type = 'button';
+    boutonRetirer.append(creerIcone('croix'), ' Retirer');
+    boutonRetirer.addEventListener('click', function () {
+      retirerArticle(fiche, article);
+    });
+    actions.append(boutonModifier, boutonRetirer);
+    fiche.append(actions);
+
+    // Zone de message propre à cette fiche (refus, erreur)
+    const message = creerElement('p', 'message carnet__message');
+    message.setAttribute('role', 'status');
+    message.hidden = true;
+    fiche.append(message);
+
     listeCarnet.append(fiche);
   });
+
+  tendreFils(tableauCarnet);
+}
+
+
+// =========================================================
+// BONUS : modifier une note, retirer un article (avec la clé)
+// =========================================================
+
+// Envoie une écriture (PUT ou DELETE) au carnet, avec la clé.
+// Renvoie { statut, resultat }, ou lance une erreur s'il n'y a pas de réseau.
+async function ecrireDansCarnet(methode, id, corps) {
+  const options = {
+    method: methode,
+    headers: { 'X-Cle': localStorage.getItem(CLE_SECRET) || '' }
+  };
+  if (corps) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(corps);
+  }
+  // encodeURIComponent : l'id est un nombre, mais on encode par principe
+  const reponse = await fetch(URL_CARNET + '?id=' + encodeURIComponent(id), options);
+  return { statut: reponse.status, resultat: await lireJson(reponse) };
+}
+
+// Message clair selon la réponse du serveur (pour Modifier et Retirer)
+function messageEcriture(zone, statut, resultat, action) {
+  if (statut === 401 || statut === 403) {
+    messageDans(zone, 'Clé refusée : vérifie ta clé dans Réglages. Rien n\'a été ' + action + '.', true);
+  } else {
+    messageDans(zone, resultat.erreur || 'Erreur ' + statut + ' : rien n\'a été ' + action + '.', true);
+  }
+}
+
+// Remplace la note de la fiche par un champ de modification
+function ouvrirModification(fiche, article) {
+  const message = fiche.querySelector('.carnet__message');
+  if (!localStorage.getItem(CLE_SECRET)) {
+    messageDans(message, 'Aucune clé enregistrée : tape ta clé dans Réglages pour modifier une note.', true);
+    return;
+  }
+  // Déjà en cours de modification : on ne crée pas un 2e formulaire
+  if (fiche.querySelector('.carnet__edition')) {
+    return;
+  }
+  const note = fiche.querySelector('.carnet__note');
+  const actions = fiche.querySelector('.carnet__actions');
+
+  const formulaire = creerElement('form', 'carnet__edition');
+  const etiquette = creerElement('label', 'carnet__etiquette', 'Nouvelle note');
+  const champ = creerElement('textarea', 'carnet__champ');
+  // Un id unique pour relier l'étiquette au champ
+  champ.id = 'modif-' + article.id;
+  etiquette.htmlFor = champ.id;
+  champ.maxLength = 500;
+  champ.required = true;
+  champ.rows = 4;
+  champ.value = article.note;                // .value : du texte, jamais du HTML
+
+  const enregistrer = creerElement('button', 'carnet__action', 'Enregistrer');
+  enregistrer.type = 'submit';
+  const annuler = creerElement('button', 'carnet__action', 'Annuler');
+  annuler.type = 'button';
+
+  formulaire.append(etiquette, champ, enregistrer, annuler);
+  note.hidden = true;
+  actions.hidden = true;
+  fiche.insertBefore(formulaire, message);
+  champ.focus();
+  tendreFils(tableauCarnet);
+
+  // Annuler : on remet la fiche comme avant
+  annuler.addEventListener('click', function () {
+    formulaire.remove();
+    note.hidden = false;
+    actions.hidden = false;
+    message.hidden = true;
+    tendreFils(tableauCarnet);
+  });
+
+  formulaire.addEventListener('submit', async function (evenement) {
+    evenement.preventDefault();
+    const nouvelle = champ.value.trim();
+    if (nouvelle === '') {
+      messageDans(message, 'La note ne peut pas être vide.', true);
+      return;
+    }
+    enregistrer.disabled = true;
+    try {
+      const envoi = await ecrireDansCarnet('PUT', article.id, { note: nouvelle });
+      if (envoi.statut === 200) {
+        chargerCarnet();                     // on relit le carnet sur le serveur
+        return;
+      }
+      messageEcriture(message, envoi.statut, envoi.resultat, 'modifié');
+    } catch (erreur) {
+      messageDans(message, 'Pas de connexion : la note n\'a pas été modifiée.', true);
+    }
+    enregistrer.disabled = false;
+  });
+}
+
+// Retire un article du carnet, après confirmation
+async function retirerArticle(fiche, article) {
+  const message = fiche.querySelector('.carnet__message');
+  if (!localStorage.getItem(CLE_SECRET)) {
+    messageDans(message, 'Aucune clé enregistrée : tape ta clé dans Réglages pour retirer un article.', true);
+    return;
+  }
+  // confirm() : boîte de dialogue OK / Annuler du navigateur (le titre y est du texte simple)
+  if (!confirm('Retirer « ' + article.titre + ' » du carnet ?')) {
+    return;
+  }
+  try {
+    const envoi = await ecrireDansCarnet('DELETE', article.id);
+    if (envoi.statut === 200) {
+      chargerCarnet();
+      return;
+    }
+    messageEcriture(message, envoi.statut, envoi.resultat, 'retiré');
+  } catch (erreur) {
+    messageDans(message, 'Pas de connexion : l\'article n\'a pas été retiré.', true);
+  }
 }
 
 
@@ -543,6 +813,322 @@ boutonEffacer.addEventListener('click', function () {
 });
 
 afficherEtatCle();
+
+
+// =========================================================
+// DÉCOR : les fils et les punaises (direction artistique)
+// =========================================================
+// Les SVG sont créés avec createElementNS et setAttribute : aucune
+// chaîne HTML n'est interprétée (pas d'innerHTML).
+
+const SVG = 'http://www.w3.org/2000/svg';    // "espace de noms" obligatoire pour créer du SVG en JS
+
+// Petites icônes des boutons du carnet (tracés fixes, écrits ici)
+const TRACES_ICONES = {
+  crayon: 'M4 20 L5 15 L15 5 L19 9 L9 19 Z M13 7 L17 11',
+  croix: 'M6 6 L18 18 M18 6 L6 18'
+};
+
+function creerIcone(nom) {
+  const icone = document.createElementNS(SVG, 'svg');
+  icone.setAttribute('viewBox', '0 0 24 24');
+  icone.setAttribute('class', 'carnet__icone');
+  icone.setAttribute('aria-hidden', 'true');
+  const trace = document.createElementNS(SVG, 'path');
+  trace.setAttribute('d', TRACES_ICONES[nom]);
+  icone.append(trace);
+  return icone;
+}
+
+// Centre d'un élément, en pixels, par rapport au coin du conteneur.
+// boite.echelle : pendant l'animation de zoom, la vue est agrandie ou réduite,
+// et getBoundingClientRect mesure la taille À L'ÉCRAN. On divise par l'échelle
+// pour retrouver les vraies distances : le fil reste juste pendant le zoom.
+function centreDe(element, boite) {
+  const r = element.getBoundingClientRect();
+  return {
+    x: (r.left + r.width / 2 - boite.left) / boite.echelle,
+    y: (r.top + r.height / 2 - boite.top) / boite.echelle
+  };
+}
+
+// Ajoute au SVG un fil légèrement détendu entre deux points.
+// "Q" = courbe de Bézier : le point de contrôle est un peu plus bas que le milieu,
+// le fil "pend" donc comme un vrai fil.
+function ajouterFil(svg, a, b) {
+  const longueur = Math.hypot(b.x - a.x, b.y - a.y);
+  const pente = Math.min(28, longueur * 0.08);
+  const fil = document.createElementNS(SVG, 'path');
+  fil.setAttribute('d', 'M' + a.x + ' ' + a.y + ' Q' + (a.x + b.x) / 2 + ' ' + ((a.y + b.y) / 2 + pente) + ' ' + b.x + ' ' + b.y);
+  fil.setAttribute('class', 'fils__trait');
+  svg.append(fil);
+}
+
+// Ajoute une tête de punaise : une ombre, la tête, un reflet
+function ajouterPunaise(svg, p) {
+  const formes = [
+    ['fils__ombre', p.x + 2, p.y + 3, 7],
+    ['fils__tete', p.x, p.y, 7],
+    ['fils__reflet', p.x - 2.2, p.y - 2.2, 2.2]
+  ];
+  formes.forEach(function (forme) {
+    const cercle = document.createElementNS(SVG, 'circle');
+    cercle.setAttribute('class', forme[0]);
+    cercle.setAttribute('cx', forme[1]);
+    cercle.setAttribute('cy', forme[2]);
+    cercle.setAttribute('r', forme[3]);
+    svg.append(cercle);
+  });
+}
+
+// Dessine les fils d'un conteneur (la vue du jour ou le tableau du carnet).
+//   - les points d'attache sont les éléments [data-punaise] visibles ;
+//   - s'il y a un [data-centre] (carnet), chaque punaise est aussi reliée au centre ;
+//   - sinon (bureau), le fil part du bord gauche et sort par le bord droit.
+function tendreFils(conteneur) {
+  // On enlève les anciens fils
+  conteneur.querySelectorAll(':scope > .fils').forEach(function (ancien) { ancien.remove(); });
+  // Un élément caché (vue non affichée) n'a pas de taille : rien à dessiner
+  if (conteneur.offsetParent === null) {
+    return;
+  }
+
+  const boite = conteneur.getBoundingClientRect();
+  // Échelle actuelle = largeur à l'écran / largeur réelle (offsetWidth ignore le zoom)
+  boite.echelle = boite.width / conteneur.offsetWidth;
+  const largeur = conteneur.offsetWidth;
+  const hauteur = conteneur.offsetHeight;
+  const points = Array.from(conteneur.querySelectorAll('[data-punaise]'))
+    .filter(function (p) { return p.offsetParent !== null; })
+    .map(function (p) { return centreDe(p, boite); });
+  if (points.length === 0) {
+    return;
+  }
+
+  const svg = document.createElementNS(SVG, 'svg');
+  const estCarnet = conteneur === tableauCarnet;
+  // fils--or (carnet, 1re photo) ou fils--rouge (bureau, 2e photo)
+  svg.setAttribute('class', 'fils ' + (estCarnet ? 'fils--or' : 'fils--rouge'));
+  svg.setAttribute('width', largeur);
+  svg.setAttribute('height', hauteur);
+  svg.setAttribute('aria-hidden', 'true');
+
+  const centre = conteneur.querySelector('[data-centre]');
+  if (centre && !centre.hidden) {
+    // Carnet : une toile. Chaque punaise reliée au centre, et à la suivante.
+    const c = centreDe(centre, boite);
+    points.forEach(function (p, i) {
+      ajouterFil(svg, c, p);
+      if (i > 0) {
+        ajouterFil(svg, points[i - 1], p);
+      }
+    });
+  } else {
+    // Bureau : un seul fil rouge qui traverse tout, du bord gauche au bord droit
+    const chemin = [{ x: 0, y: points[0].y + 20 }].concat(points, [{ x: largeur, y: points[points.length - 1].y + 40 }]);
+    for (let i = 1; i < chemin.length; i++) {
+      ajouterFil(svg, chemin[i - 1], chemin[i]);
+    }
+  }
+  if (estCarnet) {
+    // Carnet : les fils passent DERRIÈRE les fiches (fils--fond), et un 2e SVG
+    // par-dessus porte seulement les punaises.
+    svg.classList.add('fils--fond');
+    const tetes = document.createElementNS(SVG, 'svg');
+    tetes.setAttribute('class', 'fils fils--or');
+    tetes.setAttribute('width', largeur);
+    tetes.setAttribute('height', hauteur);
+    tetes.setAttribute('aria-hidden', 'true');
+    points.forEach(function (p) { ajouterPunaise(tetes, p); });
+    conteneur.append(svg, tetes);
+  } else {
+    // Bureau : le fil rouge passe PAR-DESSUS les papiers, comme sur la photo
+    points.forEach(function (p) { ajouterPunaise(svg, p); });
+    conteneur.append(svg);
+  }
+}
+
+// Quand la fenêtre change de taille, les éléments bougent : on redessine.
+// requestAnimationFrame : on attend la prochaine image de l'écran (une seule fois même si
+// l'événement arrive 50 fois pendant le redimensionnement).
+let redessinPrevu = false;
+window.addEventListener('resize', function () {
+  if (redessinPrevu) {
+    return;
+  }
+  redessinPrevu = true;
+  requestAnimationFrame(function () {
+    redessinPrevu = false;
+    tendreFils(vueJour);
+    tendreFils(tableauCarnet);
+  });
+});
+
+
+// =========================================================
+// ARTICLE DU CARNET : zoom dans une fiche, puis retour au tableau
+// =========================================================
+// Un clic sur une fiche du carnet :
+//   1. le tableau "plonge" vers la fiche (il grossit autour d'elle et s'efface) ;
+//   2. l'écran Article apparaît en zoomant depuis ce même point ;
+//   3. on lit le résumé Wikipédia de CET article (une seule requête, pas de boucle).
+// Au retour, c'est l'inverse : l'article rapetisse vers la fiche, et le
+// tableau revient en dézoomant, à la même position de défilement.
+
+const vueCarnet = document.getElementById('vue-carnet');
+const vueArticle = document.getElementById('vue-article');
+const ficheArticle = document.getElementById('fiche-article');
+const messageArticle = document.getElementById('message-article');
+const memoArticle = document.getElementById('memo-article');
+const memoDate = document.getElementById('memo-date');
+const memoNote = document.getElementById('memo-note');
+const boutonRetour = document.getElementById('bouton-retour');
+
+// Ce qu'il faut pour revenir au bon endroit : le défilement et le point de zoom
+let retourCarnet = null;
+
+// Le système demande-t-il moins d'animations ?
+function moinsDAnimations() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Joue une animation de SORTIE sur une vue (classe vue--plonge ou vue--recul),
+// puis appelle "ensuite". Le setTimeout est une sécurité si l'événement
+// animationend n'arrive jamais (onglet en arrière-plan, par exemple).
+function sortirDeLaVue(vue, classe, origine, ensuite) {
+  if (moinsDAnimations()) {
+    ensuite();
+    return;
+  }
+  let fini = false;
+  function finir() {
+    if (fini) {
+      return;
+    }
+    fini = true;
+    vue.classList.remove(classe);
+    ensuite();
+  }
+  vue.classList.remove('vue--zoom-avant', 'vue--zoom-arriere', 'vue--fondu');
+  vue.style.transformOrigin = origine;
+  vue.classList.add(classe);
+  vue.addEventListener('animationend', finir, { once: true });
+  setTimeout(finir, 700);
+}
+
+function ouvrirArticleDuCarnet(fiche, article) {
+  // Le centre de la fiche cliquée, à l'écran et dans la vue Carnet
+  const r = fiche.getBoundingClientRect();
+  const boiteCarnet = vueCarnet.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  retourCarnet = {
+    defilement: window.scrollY,
+    origineCarnet: (x - boiteCarnet.left) + 'px ' + (y - boiteCarnet.top) + 'px',
+    // L'article s'affiche en haut de page : son point de zoom est le même point de l'écran
+    origineArticle: x + 'px ' + y + 'px'
+  };
+
+  // Le bouton "retour" du téléphone (ou du navigateur) doit revenir au carnet :
+  // on ajoute une étape dans l'historique, sans changer de page.
+  history.pushState({ article: true }, '');
+
+  sortirDeLaVue(vueCarnet, 'vue--plonge', retourCarnet.origineCarnet, function () {
+    window.scrollTo(0, 0);
+    remplirArticle(article);
+    afficherVue('article', { origine: retourCarnet.origineArticle });
+    tendreFils(vueArticle);
+  });
+}
+
+// Remplit l'écran Article : la note tout de suite, puis le résumé Wikipédia
+async function remplirArticle(article) {
+  ficheArticle.replaceChildren();
+  messageDans(messageArticle, 'Ouverture du dossier…');
+
+  // Le bloc-notes avec ma note (textContent, comme partout)
+  const date = dateLisible(article.date);
+  memoDate.textContent = date ? 'Gardé le ' + date : '';
+  memoDate.dateTime = String(article.date).replace(' ', 'T');
+  memoNote.textContent = article.note;
+  memoArticle.hidden = false;
+
+  try {
+    const resume = await chargerArticle(article.titre,
+      'Hors ligne : cet article n\'a pas encore été ouvert sur cet appareil. Reconnecte-toi pour le lire. Ta note est juste en dessous.');
+    afficherFiche(resume, article.titre, ficheArticle, vueArticle);
+    messageArticle.hidden = true;
+  } catch (erreur) {
+    messageDans(messageArticle, erreur.message, true);
+  }
+  tendreFils(vueArticle);
+}
+
+// Retour au carnet (bouton « Retour » ou bouton retour du téléphone)
+function fermerArticle() {
+  if (vueArticle.hidden) {
+    return;
+  }
+  const retour = retourCarnet || { defilement: 0, origineCarnet: '', origineArticle: '' };
+  sortirDeLaVue(vueArticle, 'vue--recul', retour.origineArticle, function () {
+    // recharger: false : le carnet est déjà affiché, on ne le relit pas
+    afficherVue('carnet', { origine: retour.origineCarnet, recharger: false });
+    window.scrollTo(0, retour.defilement);
+    tendreFils(tableauCarnet);
+  });
+}
+
+// Le bouton « Retour » recule dans l'historique : c'est l'événement popstate
+// (ci-dessous) qui ferme l'article. Ainsi, le bouton de l'app et celui du
+// téléphone font exactement la même chose.
+boutonRetour.addEventListener('click', function () {
+  history.back();
+});
+
+window.addEventListener('popstate', function () {
+  fermerArticle();
+});
+
+
+// =========================================================
+// INSTALLER L'APP (bouton « Installer » de l'en-tête)
+// =========================================================
+// Quand l'app est installable (manifeste + service worker + https ou localhost),
+// Chrome et Android envoient l'événement "beforeinstallprompt". On le garde de
+// côté et on montre notre bouton ; au clic, on affiche la fenêtre d'installation.
+// (Safari sur iPhone n'envoie pas cet événement : le texte de Réglages explique comment faire.)
+
+const boutonInstaller = document.getElementById('bouton-installer');
+const etatInstallation = document.getElementById('etat-installation');
+let invitationInstallation = null;
+
+window.addEventListener('beforeinstallprompt', function (evenement) {
+  evenement.preventDefault();                // on décide nous-mêmes quand proposer l'installation
+  invitationInstallation = evenement;
+  boutonInstaller.hidden = false;
+  etatInstallation.textContent = 'L\'app peut être installée : utilise le bouton « Installer » en haut à droite.';
+});
+
+boutonInstaller.addEventListener('click', async function () {
+  if (!invitationInstallation) {
+    return;
+  }
+  invitationInstallation.prompt();           // ouvre la fenêtre "Installer l'application ?"
+  await invitationInstallation.userChoice;   // attend la réponse (installer ou annuler)
+  invitationInstallation = null;             // une invitation ne sert qu'une fois
+  boutonInstaller.hidden = true;
+});
+
+// L'app vient d'être installée
+window.addEventListener('appinstalled', function () {
+  boutonInstaller.hidden = true;
+  etatInstallation.textContent = 'L\'app est installée. Fais un clic droit (ordinateur) ou un appui long (Android) sur son icône pour voir les raccourcis.';
+});
+
+// L'app est déjà ouverte en mode installé (sans barre d'adresse)
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  etatInstallation.textContent = 'Tu utilises l\'app installée. Ses raccourcis sont sur son icône (clic droit ou appui long).';
+}
 
 
 // =========================================================

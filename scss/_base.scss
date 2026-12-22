@@ -7,14 +7,29 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: $noir;
+  background: #0a0807;   // même couleur que le bord des vues : aucune différence sur les côtés
   color: $papier;
   font-family: $police-texte;
   line-height: 1.5;
-  padding-bottom: 4rem; // place pour le menu du bas
+  // Pas de défilement horizontal : pendant l'animation « zoom arrière », la vue
+  // commence agrandie (×1,6) et dépasserait sur les côtés.
+  // (La place pour le menu du bas est dans la marge des vues : voir _vue.scss.)
+  overflow-x: hidden;
 }
 
 img {
   max-width: 100%;
   display: block;
+}
+
+// Contour visible quand on navigue au clavier (Tab)
+:focus-visible {
+  outline: 2px solid $laiton;
+  outline-offset: 2px;
+}
+
+// <main> contient les vues. Il coupe ce qui dépasse pendant les animations de zoom :
+// sans ça, sur téléphone, Chrome élargit la page quand la vue est agrandie (×1,6).
+main {
+  overflow: hidden;
 }

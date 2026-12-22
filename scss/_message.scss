@@ -1,17 +1,23 @@
 // Bloc BEM : message (chargement, liste hors ligne, erreurs)
 .message {
+  position: relative;
+  z-index: 2;
+  padding: ($espace * 0.5) ($espace * 0.75);
+  background: rgba($noir, 0.7);
   font-family: $police-texte;
+  font-size: 0.9rem;
   color: $papier;
 
   // Modificateur : message d'erreur, bordé de fil rouge
   &--erreur {
-    padding: $espace;
     border-left: 4px solid $fil-rouge;
-    background: rgba($fil-rouge, 0.15);
+    background: rgba(40, 10, 8, 0.85);
   }
 
   // Modificateur : information secondaire (date des données du carnet)
   &--discret {
+    background: none;
+    padding: 0;
     font-size: 0.8rem;
     opacity: 0.7;
   }

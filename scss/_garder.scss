@@ -1,46 +1,85 @@
-// Bloc BEM : garder (formulaire de note sous la fiche)
+// Bloc BEM : garder (la note, sur une feuille de bloc-notes punaisée)
 .garder {
-  margin-top: $espace * 1.5;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: $espace * 0.5;
+  gap: $espace * 0.4;
+  max-width: 26rem;
+  margin: ($espace * 1.5) 0 0 auto;  // poussée à droite, comme les notes "???" de la photo
+  padding: ($espace * 1.75) ($espace * 1.25) $espace 3rem;
+  @include papier-bloc-notes;   // voir _mixins.scss
+  transform: rotate(-1.5deg);
 
-  // Le formulaire a un display: flex : sans cette ligne, l'attribut hidden ne le cacherait plus
+  // display: flex annule l'attribut hidden : on le remet
   &[hidden] {
     display: none;
   }
 
+  // Point d'accroche du fil rouge
+  &__punaise {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.2rem;      // dans le coin droit, sous la punaise du dossier
+    width: 1px;
+    height: 1px;
+  }
+
   &__label {
+    font-family: $police-manuscrite;
+    font-size: 1.15rem;
+  }
+
+  &__precision {
+    display: block;
     font-family: $police-texte;
-    color: $papier;
+    font-size: 0.7rem;
+    opacity: 0.7;
   }
 
   &__champ {
-    padding: $espace * 0.75;
+    padding: 0;
     border: none;
-    background: $papier;
+    border-bottom: 1px dashed rgba($encre, 0.3);
+    background: transparent;   // on voit les lignes du papier à travers
     color: $encre;
-    font: inherit;
-    font-family: $police-texte;
+    font-family: $police-manuscrite;
+    font-size: 1rem;
+    line-height: 1.6rem;       // même hauteur que les lignes : on écrit dessus
     resize: vertical;
+
+    &:focus {
+      outline: none;
+      border-bottom-color: $fil-rouge;
+    }
   }
 
   &__compteur {
     margin: 0;
     align-self: flex-end;
-    font-size: 0.8rem;
-    color: rgba($papier, 0.7);
+    font-size: 0.7rem;
+    opacity: 0.6;
   }
 
+  // Le bouton est un tampon rouge
   &__bouton {
     align-self: flex-start;
-    padding: ($espace * 0.5) ($espace * 1.5);
-    border: none;
-    background: $fil-rouge;
-    color: $papier;
-    font-family: $police-titre;
-    font-size: 1.1rem;
+    padding: 0.3rem 1rem;
+    border: 2px solid $fil-rouge;
+    background: transparent;
+    color: $fil-rouge;
+    font-family: $police-texte;
+    font-weight: bold;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transform: rotate(-3deg);
     cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover {
+      background: $fil-rouge;
+      color: $papier;
+    }
 
     // Pendant l'envoi, le bouton est désactivé
     &:disabled {

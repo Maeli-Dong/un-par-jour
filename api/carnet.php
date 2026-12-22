@@ -4,11 +4,15 @@
 //
 //   GET  api/carnet.php   → lecture publique : { "data": [ {id, titre, note, date}, ... ] }
 //   POST api/carnet.php   → ajout, avec la clé dans l'en-tête X-Cle
-//                           corps JSON : { "titre": "...", "note": "..." }
+//                           corps JSON : { "titre": "...", "note": "...", "image": "https://...wikimedia.org/..." (facultatif) }
+//   PUT  api/carnet.php?id=3    → modifier la note (bonus), avec la clé
+//                                 corps JSON : { "note": "..." }
+//   DELETE api/carnet.php?id=3  → retirer l'article (bonus), avec la clé
 //
 // Réponses : { "data": ... } si tout va bien, { "erreur": "..." } sinon.
-// Codes : 200 lecture, 201 créé, 400 pas du JSON, 401 clé absente ou fausse,
-//         405 autre méthode, 422 note ou titre invalide, 500 problème serveur.
+// Codes : 200 lecture/modif/retrait, 201 créé, 400 pas du JSON, 401 clé absente
+//         ou fausse, 404 article introuvable, 405 autre méthode,
+//         422 note, titre ou id invalide, 500 problème serveur.
 // =========================================================
 
 // Ne jamais afficher les erreurs PHP en ligne (elles montreraient des chemins de fichiers)
@@ -60,7 +64,7 @@ function lireCarnet() {
   // Les plus récents d'abord. "id DESC" départage deux notes gardées à la même seconde.
   // Aucune donnée reçue dans cette requête : pas besoin de la préparer.
   $requete = $bd->query(
-    'SELECT id, titre, note, date_creation AS date
+    'SELECT id, titre, note, image, date_creation AS date
      FROM carnet
      ORDER BY date_creation DESC, id DESC'
   );
@@ -68,55 +72,135 @@ function lireCarnet() {
 }
 
 
-// ---------- Écriture : POST ----------
+// ---------- Outils pour les écritures (POST, PUT, DELETE) ----------
 
-function ajouterAuCarnet() {
-  // 1. La clé. PHP range l'en-tête "X-Cle" dans $_SERVER['HTTP_X_CLE'].
-  //    ?? '' : si l'en-tête est absent, on prend une chaîne vide.
+// Vérifie la clé. PHP range l'en-tête "X-Cle" dans $_SERVER['HTTP_X_CLE'].
+// ?? '' : si l'en-tête est absent, on prend une chaîne vide.
+// hash_equals compare deux textes en un temps constant :
+// on ne peut pas deviner la clé en mesurant le temps de réponse.
+function verifierCle() {
   $cleRecue = $_SERVER['HTTP_X_CLE'] ?? '';
-  // hash_equals compare deux textes en un temps constant :
-  // on ne peut pas deviner la clé en mesurant le temps de réponse.
   if ($cleRecue === '' || !hash_equals(CLE_ECRITURE, $cleRecue)) {
-    refuser(401, 'Clé absente ou incorrecte : rien n\'a été gardé.');
+    refuser(401, 'Clé absente ou incorrecte : rien n\'a été modifié.');
   }
+}
 
-  // 2. Le corps de la requête doit être du JSON (un objet)
+// Lit le corps JSON (un objet), sinon 400
+function lireCorpsJson() {
   $corps = json_decode(file_get_contents('php://input'), true);
   if (!is_array($corps)) {
     refuser(400, 'Le corps de la requête doit être du JSON.');
   }
+  return $corps;
+}
 
-  // 3. Les champs. is_string vérifie qu'on a bien reçu du texte ;
-  //    trim enlève les espaces autour (une note faite d'espaces est donc vide).
-  $titre = isset($corps['titre']) && is_string($corps['titre']) ? trim($corps['titre']) : '';
-  $note  = isset($corps['note'])  && is_string($corps['note'])  ? trim($corps['note'])  : '';
-
-  if ($titre === '') {
-    refuser(422, 'Le titre est manquant.');
-  }
-  // mb_strlen compte les caractères (strlen compterait les octets : "é" = 2)
-  if (mb_strlen($titre, 'UTF-8') > 255) {
-    refuser(422, 'Le titre est trop long (255 caractères maximum).');
-  }
+// Lit et vérifie la note : obligatoire, 500 caractères maximum.
+// is_string vérifie qu'on a bien reçu du texte ;
+// trim enlève les espaces autour (une note faite d'espaces est donc vide).
+function lireNote($corps) {
+  $note = isset($corps['note']) && is_string($corps['note']) ? trim($corps['note']) : '';
   if ($note === '') {
     refuser(422, 'La note est obligatoire.');
   }
+  // mb_strlen compte les caractères (strlen compterait les octets : "é" = 2)
   if (mb_strlen($note, 'UTF-8') > 500) {
     refuser(422, 'La note est trop longue (500 caractères maximum).');
+  }
+  return $note;
+}
+
+// Lit le numéro de l'article dans l'adresse (?id=3). ctype_digit : seulement des chiffres.
+function lireId() {
+  $id = $_GET['id'] ?? '';
+  if (!is_string($id) || !ctype_digit($id) || (int) $id < 1) {
+    refuser(422, 'Numéro d\'article manquant ou invalide.');
+  }
+  return (int) $id;
+}
+
+// Relit une ligne du carnet (ou false si elle n'existe pas)
+function lireLigne($bd, $id) {
+  $lecture = $bd->prepare('SELECT id, titre, note, image, date_creation AS date FROM carnet WHERE id = ?');
+  $lecture->execute([$id]);
+  return $lecture->fetch();
+}
+
+
+// ---------- Écriture : POST (ajouter) ----------
+
+function ajouterAuCarnet() {
+  // 1. La clé, 2. le JSON, 3. les champs
+  verifierCle();
+  $corps = lireCorpsJson();
+
+  $titre = isset($corps['titre']) && is_string($corps['titre']) ? trim($corps['titre']) : '';
+  if ($titre === '') {
+    refuser(422, 'Le titre est manquant.');
+  }
+  if (mb_strlen($titre, 'UTF-8') > 255) {
+    refuser(422, 'Le titre est trop long (255 caractères maximum).');
+  }
+  $note = lireNote($corps);
+
+  // Image (facultative, bonus) : seulement une adresse https de Wikimedia,
+  // pour que personne ne puisse faire afficher une image d'un autre site.
+  $image = isset($corps['image']) && is_string($corps['image']) ? trim($corps['image']) : '';
+  if ($image !== '') {
+    $hote = parse_url($image, PHP_URL_HOST);
+    $valide = mb_strlen($image, 'UTF-8') <= 500
+      && parse_url($image, PHP_URL_SCHEME) === 'https'
+      && is_string($hote)
+      && preg_match('/(^|\.)wikimedia\.org$/', $hote) === 1;
+    if (!$valide) {
+      refuser(422, 'Adresse d\'image invalide.');
+    }
   }
 
   // 4. Requête PRÉPARÉE : les ? sont des places réservées.
   //    MySQL reçoit les données à part, elles ne sont jamais collées dans le SQL
   //    (protection contre l'injection SQL).
   $bd = connecter();
-  $requete = $bd->prepare('INSERT INTO carnet (titre, note) VALUES (?, ?)');
-  $requete->execute([$titre, $note]);
+  $requete = $bd->prepare('INSERT INTO carnet (titre, note, image) VALUES (?, ?, ?)');
+  // Pas d'image : on enregistre NULL (case vide) plutôt qu'un texte vide
+  $requete->execute([$titre, $note, $image === '' ? null : $image]);
 
   // On renvoie la ligne créée (avec son id et sa date)
-  $id = $bd->lastInsertId();
-  $lecture = $bd->prepare('SELECT id, titre, note, date_creation AS date FROM carnet WHERE id = ?');
-  $lecture->execute([$id]);
-  repondre(201, ['data' => $lecture->fetch()]);
+  repondre(201, ['data' => lireLigne($bd, $bd->lastInsertId())]);
+}
+
+
+// ---------- Bonus : PUT (modifier la note) ----------
+
+function modifierNote() {
+  verifierCle();
+  $id = lireId();
+  $note = lireNote(lireCorpsJson());
+
+  $bd = connecter();
+  if (!lireLigne($bd, $id)) {
+    refuser(404, 'Cet article n\'est pas dans le carnet.');
+  }
+  // Requête préparée : la note et l'id sont envoyés à part
+  $requete = $bd->prepare('UPDATE carnet SET note = ? WHERE id = ?');
+  $requete->execute([$note, $id]);
+  repondre(200, ['data' => lireLigne($bd, $id)]);
+}
+
+
+// ---------- Bonus : DELETE (retirer un article) ----------
+
+function retirerDuCarnet() {
+  verifierCle();
+  $id = lireId();
+
+  $bd = connecter();
+  $requete = $bd->prepare('DELETE FROM carnet WHERE id = ?');
+  $requete->execute([$id]);
+  // rowCount : nombre de lignes supprimées (0 si l'id n'existait pas)
+  if ($requete->rowCount() === 0) {
+    refuser(404, 'Cet article n\'est pas dans le carnet.');
+  }
+  repondre(200, ['data' => ['id' => $id]]);
 }
 
 
@@ -128,10 +212,14 @@ try {
     lireCarnet();
   } elseif ($methode === 'POST') {
     ajouterAuCarnet();
+  } elseif ($methode === 'PUT') {
+    modifierNote();
+  } elseif ($methode === 'DELETE') {
+    retirerDuCarnet();
   } else {
     // L'en-tête Allow indique les méthodes acceptées
-    header('Allow: GET, POST');
-    refuser(405, 'Méthode non autorisée : utilise GET ou POST.');
+    header('Allow: GET, POST, PUT, DELETE');
+    refuser(405, 'Méthode non autorisée : utilise GET, POST, PUT ou DELETE.');
   }
 } catch (Throwable $erreur) {
   // Problème de base de données ou autre : message neutre,

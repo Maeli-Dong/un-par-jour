@@ -1,12 +1,133 @@
 // Bloc BEM : vue (un écran de l'app)
+// Chaque vue prend TOUT l'écran, avec le même fond : la pièce sombre du
+// tableau d'enquête. Le contenu reste centré (50 rem maximum) grâce aux marges.
 .vue {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: $espace;
+  // position + isolation : les éléments décorés (papiers, fils, loupe) se superposent
+  // à l'intérieur de la vue, sans passer devant le menu
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  // En haut : la place de l'en-tête (posé par-dessus la vue).
+  // Sur les côtés : au moins 1 rem, et plus sur grand écran pour centrer 50 rem de contenu.
+  padding: 8.5rem max(#{$espace}, calc((100% - 50rem) / 2)) 6rem;
 
-  &__titre {
-    font-family: $police-titre;
-    font-weight: normal;
-    color: $laiton;
+  // Sur téléphone, le titre de l'en-tête passe sur 2 lignes : on descend le contenu
+  // pour garder un vrai espace entre le titre et ce qui est en dessous.
+  @media (max-width: 39.99rem) {
+    padding-top: 10rem;
+  }
+  overflow: hidden;   // ce qui dépasse (carte, loupe, fil) est coupé au bord de l'écran
+  background:
+    // poussière dorée qui flotte
+    radial-gradient(circle, rgba($laiton, 0.55) 0 1px, transparent 1.5px) 0 0 / 37px 43px,
+    radial-gradient(circle, rgba($laiton, 0.3) 0 1px, transparent 1.5px) 13px 21px / 59px 53px,
+    // le projecteur
+    radial-gradient(ellipse at 50% 25%, #2e2924 0%, #17130f 55%, #0a0807 100%);
+  transform-origin: 50% 35%;   // point vers lequel on zoome
+
+
+  // Modificateur : gros plan sur le tableau (vue du jour).
+  // Même pièce, mais vue de près : la poussière est plus grosse et floue,
+  // comme hors de la zone nette d'un appareil photo.
+  &--gros-plan {
+    background:
+      radial-gradient(circle, rgba($laiton, 0.35) 0 2px, transparent 6px) 0 0 / 140px 150px,
+      radial-gradient(circle, rgba($laiton, 0.22) 0 3px, transparent 9px) 70px 40px / 230px 210px,
+      // deux fils dorés flous, au loin
+      linear-gradient(115deg, transparent 49.7%, rgba($laiton, 0.14) 50%, transparent 50.3%),
+      linear-gradient(62deg, transparent 49.8%, rgba($laiton, 0.1) 50%, transparent 50.2%),
+      radial-gradient(ellipse at 50% 40%, #3a322a 0%, #1c1713 50%, #0a0807 100%);
+  }
+
+  // ----- Animations d'arrivée (classes ajoutées par afficherVue dans app.js) -----
+
+  // On s'approche du tableau : la vue grandit depuis le loin, floue, puis devient nette
+  &--zoom-avant {
+    animation: zoom-avant 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  // On recule pour voir tout le tableau : la vue arrive de très près
+  &--zoom-arriere {
+    animation: zoom-arriere 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  &--fondu {
+    animation: fondu 0.4s ease both;
+  }
+
+  // Sorties (ajoutées par sortirDeLaVue dans app.js) :
+  // le carnet plonge vers la fiche cliquée…
+  &--plonge {
+    animation: plonge 0.45s ease-in forwards;
+  }
+
+  // …et l'article rapetisse vers elle au retour
+  &--recul {
+    animation: recul 0.4s ease-in forwards;
+  }
+
+  // Si la personne a demandé moins d'animations (réglage du système) : aucune
+  @media (prefers-reduced-motion: reduce) {
+    &--zoom-avant,
+    &--zoom-arriere,
+    &--fondu,
+    &--plonge,
+    &--recul {
+      animation: none;
+    }
+  }
+}
+
+@keyframes zoom-avant {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes zoom-arriere {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+    filter: blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes plonge {
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+    filter: blur(4px);
+  }
+}
+
+@keyframes recul {
+  to {
+    opacity: 0;
+    transform: scale(0.35);
+    filter: blur(4px);
+  }
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }

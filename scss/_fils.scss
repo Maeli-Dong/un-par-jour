@@ -1,0 +1,54 @@
+// Bloc BEM : fils (le SVG dessiné par tendreFils() dans app.js)
+// Il recouvre toute la vue, par-dessus les papiers, et laisse passer les clics.
+.fils {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;   // les clics traversent le dessin
+
+  &__trait {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  &__ombre {
+    fill: rgba(0, 0, 0, 0.4);
+  }
+
+  &__reflet {
+    fill: rgba(255, 255, 255, 0.75);
+  }
+
+  // Modificateur : fil rouge et punaises argentées (bureau)
+  &--rouge {
+    .fils__trait {
+      stroke: #b0261d;
+      stroke-width: 2.4;
+      filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+    }
+
+    .fils__tete {
+      fill: $argent;
+    }
+  }
+
+  // Modificateur : derrière les papiers (fils du carnet)
+  &--fond {
+    z-index: 0;
+  }
+
+  // Modificateur : fils dorés et fins, punaises dorées (tableau du carnet)
+  &--or {
+    .fils__trait {
+      stroke: $laiton;
+      stroke-width: 1;
+      opacity: 0.6;
+    }
+
+    .fils__tete {
+      fill: $laiton;
+    }
+  }
+}

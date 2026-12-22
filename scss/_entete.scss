@@ -1,8 +1,15 @@
 // Bloc BEM : entete
+// Posé PAR-DESSUS la vue (position absolute), sans fond : le titre est sur
+// le même fond que le reste, aucune bande de couleur différente.
 .entete {
-  padding: $espace * 2 $espace $espace;
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: ($espace * 2) $espace $espace;
   text-align: center;
-  border-bottom: 1px solid rgba($laiton, 0.4);
+  pointer-events: none;   // les clics passent à travers (sauf le bouton, voir plus bas)
 
   &__surtitre {
     margin: 0;
@@ -14,7 +21,51 @@
 
   &__titre {
     margin: 0.25em 0 0;
+    // Taille qui s'adapte à l'écran : 1.6rem sur téléphone, jusqu'à 2.2rem sur ordinateur
+    font-size: clamp(1.6rem, 6vw, 2.2rem);
+    // Interligne serré : quand le titre passe sur 2 lignes (téléphone), elles restent groupées
+    line-height: 1.15;
+    // Coupe le titre en 2 lignes de longueur égale (pas un mot tout seul sur la 2e ligne)
+    text-wrap: balance;
     font-family: $police-titre;
     font-weight: normal;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+
+  // Le bouton « Installer », discret, en haut à droite
+  &__installer {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid rgba($laiton, 0.4);
+    border-radius: 999px;
+    background: rgba($noir, 0.6);
+    color: $laiton;
+    font-family: $police-texte;
+    font-size: 0.7rem;
+    cursor: pointer;
+    pointer-events: auto;  // lui, on peut cliquer dessus
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover {
+      background: rgba($laiton, 0.15);
+    }
+  }
+
+  &__icone {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }

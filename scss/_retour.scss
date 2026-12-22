@@ -1,0 +1,31 @@
+// Bloc BEM : retour (bouton « Retour au carnet », en haut de l'article)
+.retour {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: $espace;
+  padding: 0.35rem 0.9rem 0.35rem 0.6rem;
+  border: 1px solid rgba($laiton, 0.4);
+  border-radius: 999px;
+  background: rgba($noir, 0.6);
+  color: $laiton;
+  font-family: $police-texte;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba($laiton, 0.15);
+  }
+
+  &__icone {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

@@ -17,12 +17,13 @@
 
 // Noms des caches. Changer CACHE_APP (v3, v4...) à chaque modification
 // d'un fichier de l'app : sinon les visiteurs gardent l'ancienne version.
-const CACHE_APP = 'mouvement-app-v2';
+const CACHE_APP = 'mouvement-app-v11';
 const CACHE_DONNEES = 'mouvement-donnees-v1';
 const CACHE_IMAGES = 'mouvement-images-v1';
 
-// Nombre maximum d'images gardées (les plus anciennes sont supprimées)
+// Nombre maximum d'images et de résumés gardés (les plus anciens sont supprimés)
 const MAX_IMAGES = 30;
+const MAX_RESUMES = 30;
 
 // Les fichiers de l'app. Chemins relatifs : ils se lisent à partir de
 // l'emplacement de sw.js, donc ça marche en local (sous-dossier) et en ligne.
@@ -112,14 +113,16 @@ function reseauDabord(requete, nettoyer) {
     });
 }
 
-// Pour l'article : on ne garde QUE le dernier résumé ouvert (celui du jour).
-// Hors ligne, l'article du jour n'est donc affiché que s'il a été ouvert ce
-// jour-là ; un autre jour, le titre change et la page affiche un message.
-function garderSeulementCeResume(cache, requete) {
+// Pour les résumés : on garde les MAX_RESUMES derniers ouverts (l'article du jour
+// et ceux ouverts depuis le carnet), les plus anciens sont supprimés.
+// La règle « article du jour hors ligne seulement s'il a été ouvert ce jour-là »
+// est vérifiée par la page (app.js, case jour-ouvert de localStorage).
+function garderLesDerniersResumes(cache) {
   return cache.keys().then(function (cles) {
-    return Promise.all(cles
-      .filter(function (cle) { return cle.url.includes('/page/summary/') && cle.url !== requete.url; })
-      .map(function (cle) { return cache.delete(cle); }));
+    const resumes = cles.filter(function (cle) { return cle.url.includes('/page/summary/'); });
+    // keys() rend les entrées dans l'ordre d'ajout : on supprime les plus anciennes
+    const enTrop = resumes.length - MAX_RESUMES;
+    return Promise.all(resumes.slice(0, Math.max(0, enTrop)).map(function (cle) { return cache.delete(cle); }));
   });
 }
 
@@ -180,9 +183,9 @@ self.addEventListener('fetch', function (evenement) {
     return;
   }
 
-  // c) Le résumé Wikipédia : réseau d'abord, on garde seulement le dernier
+  // c) Le résumé Wikipédia : réseau d'abord, on garde les 30 derniers
   if (adresse.hostname === 'fr.wikipedia.org' && adresse.pathname.includes('/page/summary/')) {
-    evenement.respondWith(reseauDabord(requete, garderSeulementCeResume));
+    evenement.respondWith(reseauDabord(requete, garderLesDerniersResumes));
     return;
   }
 

@@ -10,4 +10,6 @@
 
 ## Bonus réalisés
 
-- Hors ligne, l'image des articles déjà vus reste visible (cache `mouvement-images-v1` dans `sw.js`, 30 images maximum).
+- Hors ligne, l'image des articles déjà vus reste visible (cache `mouvement-images-v1` dans `sw.js`, 30 images maximum), y compris les photos du carnet.
+- Retirer un article du carnet, avec la clé : bouton « Retirer » sur chaque fiche du carnet (`DELETE api/carnet.php?id=…`, 401 sans clé, 404 si l'article n'existe pas).
+- Modifier la note d'un article gardé, avec la clé : bouton « Modifier » (`PUT api/carnet.php?id=…`, mêmes règles que la note : obligatoire, 500 caractères maximum).

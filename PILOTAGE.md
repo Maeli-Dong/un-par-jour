@@ -203,3 +203,89 @@ Pourquoi :
 - [ ] Envoyer les fichiers par FTP dans `oeuvre/`.
 - [ ] Tester en ligne : lecture `api/carnet.php`, écriture sans clé refusée (401), écriture avec la clé de `secret.txt`, installation sur Android et raccourcis (appui long).
 - [ ] Compléter les adresses dans REMISE.md, CLAUDE.md et `secret.txt`.
+
+---
+
+## 2026-12-22 — Bonus et direction artistique
+
+**Objectif** : faire les trois bonus, mettre en scène l'article et le carnet comme mes deux images de référence, et rendre le menu plus discret.
+
+**Mes images de référence** :
+- Article du jour → **un bureau en bois** : polaroïds, vieille carte, loupe, fil rouge et punaises argentées.
+- Carnet → **une pièce sombre** : documents et photos d'archives sépia reliés à un centre par des fils dorés, poussière dorée.
+
+**Demandes à l'assistant** :
+- Bonus 2 et 3 dans `api/carnet.php` : `PUT ?id=` (modifier la note) et `DELETE ?id=` (retirer). Les vérifications communes sont regroupées dans `verifierCle()`, `lireCorpsJson()`, `lireNote()` et `lireId()`.
+- Nouvelle colonne `image` (facultative) dans la table : le carnet affiche la photo de l'article gardé. Le PHP n'accepte qu'une adresse `https` de `wikimedia.org`. Ma base locale a été mise à jour avec un `ALTER TABLE` (noté dans `base/carnet.sql`).
+- `app.js` : la fiche devient un polaroïd et une feuille de dossier ; sans image, le polaroïd est noir avec « Aucune photo d'archive » (pas de trou). Boutons Modifier et Retirer sur chaque fiche du carnet. `tendreFils()` mesure la position des punaises et dessine les fils en SVG (`createElementNS`, jamais `innerHTML`).
+- Sass : `_fils.scss` (nouveau), `_fiche`, `_garder` (bloc-notes à spirale), `_carnet`, `_vue` (bois, pièce sombre), `_menu` (pilule flottante avec icônes SVG). Tout est dessiné en CSS et SVG : aucune image à télécharger, donc ça marche hors ligne.
+
+**Ce qui a marché / échoué** :
+- Vérifié sur des captures (téléphone 390 px et ordinateur 1280 px). **Premier essai raté** : sur téléphone, le fil rouge descendait tout droit par-dessus le texte du dossier, et dans le carnet les fils dorés barraient les notes. **Corrigé** : les punaises du dossier et de la note sont dans le coin droit (le fil longe le bord), et les fils du carnet passent derrière les fiches, avec un 2e SVG pour les punaises devant. Le bouton « Retirer » dépassait des fiches étroites : `flex-wrap`.
+- API testée avec `curl` : PUT et DELETE sans clé ou avec une mauvaise clé → 401 ; id manquant, `abc` ou `1 OR 1=1` → 422 ; note vide ou trop longue → 422 ; id inexistant → 404 ; PATCH → 405. Après chaque refus, la base est inchangée. Image d'un autre site, en `http` ou `wikimedia.org.evil.com` → 422.
+- Testé dans Chrome : Modifier (sans clé, mauvaise clé, note vide, Annuler, bonne clé) et Retirer (Annuler la confirmation, mauvaise clé, bonne clé) ; cas sans image, texte vide, homonymie ; un titre contenant du HTML s'affiche comme du texte. **17 tests OK.** Les tests des étapes 4 à 7 relancés : **tous OK**, aucune erreur JavaScript.
+- `CACHE_APP` passé à `v4`.
+
+**Corrections / ce que j'ai refusé** :
+<!-- À compléter avec tes mots -->
+
+---
+
+## 2026-12-22 — Plein écran, zoom animé, bouton « Installer »
+
+**Objectif** : le carnet et l'article du jour en plein écran, sans différence de couleur sur les côtés ni derrière le titre ; l'article du jour comme un **zoom sur le tableau d'enquête**, avec une animation ; un bouton pour installer l'app ; savoir où voir ma fonction perso.
+
+**Demandes à l'assistant** :
+- `_vue.scss` : toutes les vues ont le même fond (la pièce sombre), sur toute la largeur. Le contenu reste centré grâce à `padding: … max(1rem, calc((100% - 50rem) / 2))`. La vue du jour (`vue--gros-plan`, ex-`vue--bureau`) a la même pièce vue de près : poussière plus grosse et floue, comme hors de la zone nette d'une photo.
+- `_entete.scss` : l'en-tête est posé par-dessus la vue (`position: absolute`), sans fond.
+- Animations dans `afficherVue()` : `vue--zoom-avant` vers « Du jour » (on s'approche du tableau : la vue grandit depuis ×0,55, floue → nette), `vue--zoom-arriere` vers le Carnet (on recule : elle arrive de ×1,6), fondu pour Réglages. Aucune animation si le système demande moins de mouvements (`prefers-reduced-motion`).
+- `tendreFils()` reste juste pendant le zoom : les positions mesurées à l'écran sont divisées par l'échelle actuelle (`largeur à l'écran / offsetWidth`).
+- Bouton « Installer » dans l'en-tête : affiché seulement quand Chrome envoie `beforeinstallprompt`. Au clic, `prompt()` ouvre la fenêtre d'installation. Dans Réglages : comment installer sans le bouton (menu Chrome, Android, iPhone) et **comment voir les raccourcis** (clic droit ou appui long sur l'icône installée).
+
+**Ce qui a marché / échoué** :
+- **Échec 1** : une bande plus sombre en bas de page. Elle venait de l'ancien `padding-bottom` du `body` (prévu pour l'ancien menu). Supprimé : la vue a sa propre marge en bas.
+- **Échec 2** : pendant le recul vers le carnet, la page débordait sur le côté (406 px au lieu de 390 sur téléphone), parce que la vue commence agrandie ×1,6. `overflow-x: hidden` sur `body` ne suffisait pas sur téléphone. Corrigé avec `main { overflow: hidden; }`.
+- Captures vérifiées (téléphone et ordinateur, plus une capture au milieu de l'animation) : fond continu, fil rouge accroché aux punaises pendant le zoom.
+- Bouton « Installer » : il apparaît tout seul dans Chrome (preuve que l'app est installable) ; le clic demande bien la fenêtre d'installation ; le bouton disparaît ensuite. Les deux URL des raccourcis ouvrent chacune le bon écran.
+- Tous les tests relancés : étapes 4, 5, 6, 7 et bonus, **70 tests OK**, aucune erreur JavaScript. `CACHE_APP` en `v7`.
+
+**Où voir ma fonction perso** : les raccourcis n'apparaissent pas DANS la page, mais sur l'**icône de l'app installée**. Il faut d'abord installer l'app, puis faire un clic droit sur son icône (barre des tâches ou menu Démarrer sur ordinateur) ou un appui long (Android).
+
+**Corrections / ce que j'ai refusé** :
+<!-- À compléter avec tes mots -->
+
+---
+
+## 2026-12-22 — Ouvrir un article du carnet (zoom et retour)
+
+**Objectif** : dans le carnet, cliquer sur un article gardé pour l'ouvrir. On zoome sur la fiche, on lit l'article comme dans « Du jour », et au retour on dézoome pour revenir au carnet, au même endroit.
+
+**Demandes à l'assistant** :
+- `index.html` : une 4e vue, `#vue-article`. Elle contient un bouton « Retour au carnet », la fiche de l'article et un mémo (`aside.memo`) avec ma note et sa date.
+- `app.js` : le titre de chaque fiche du carnet devient un bouton (`carnet__ouvrir`). En CSS, son `::after` couvre toute la fiche, donc on peut cliquer n'importe où ; Modifier et Retirer restent au-dessus (`z-index: 2`).
+- Animation en deux temps :
+  1. le carnet **plonge** vers la fiche cliquée (`vue--plonge`, `transform-origin` = centre de la fiche) ;
+  2. l'article arrive en **zoom avant** depuis ce même point.
+  Au retour, l'article **recule** (`vue--recul`), puis le carnet revient en **zoom arrière**, sans être rechargé, au même défilement.
+- Le bouton « Retour » du téléphone ferme aussi l'article (`history.pushState` + `popstate`).
+- La fiche est construite par la même fonction `afficherFiche()` que l'article du jour, avec la zone et la vue en paramètres. Contenu en `textContent`.
+- Sass : `_memo.scss`, `_retour.scss`, et `_mixins.scss` (le papier à spirale, partagé entre le formulaire et le mémo).
+
+**Ce qui a marché / échoué** :
+- **Problème trouvé** : le service worker ne gardait que le dernier résumé Wikipédia. Ouvrir un article du carnet effaçait donc la copie de l'article du jour, qui n'était plus lisible hors ligne. **Corrigé** : le service worker garde les 30 derniers résumés. La règle « l'article du jour n'est montré hors ligne que s'il a été ouvert ce jour-là » est vérifiée par la page avec `localStorage` (`jour-ouvert`).
+- Hors ligne, un article jamais ouvert sur l'appareil affiche un message, et ma note reste visible.
+- Tests automatiques dans Chrome (15 OK) :
+  - un clic au milieu de la fiche ouvre le bon article, avec la source, la licence et ma note ;
+  - le bouton Carnet du menu reste allumé ;
+  - Retour remet le carnet au même défilement ;
+  - Modifier ne déclenche pas l'ouverture ;
+  - le retour de l'historique ferme l'article ;
+  - les 3 cas hors ligne passent.
+- **Échecs du test lui-même (pas de l'app)** : le test lisait tous les articles avant de couper le réseau, donc « jamais ouvert » ne pouvait pas arriver. Le service worker relancé échappait aussi à la coupure du réseau. J'ai corrigé le test.
+- Captures vérifiées : la plongée, l'article, le recul, puis le retour au carnet.
+- Tests des étapes 4 à 7, des bonus et du bouton Installer relancés : **79 OK**. `CACHE_APP` en `v8`.
+- Retouches : le polaroïd est remonté (`margin-top: -$espace`). Sur ordinateur, il dépasse un peu au-dessus de la feuille de texte ; sur téléphone, il est posé par-dessus le haut de la feuille (`z-index: 2`). Dans le menu, « Du jour » reste sur une ligne (`white-space: nowrap`). Le titre devient « Le mouvement artistique du jour » (et les descriptions des raccourcis du manifeste aussi). Tous les tests relancés : OK. `CACHE_APP` en `v10`.
+- Titres : les titres jaunes en double (`vue__titre`) sont supprimés ; chaque vue garde un nom pour les lecteurs d'écran (`aria-label`). Le grand titre de l'en-tête change dans `afficherVue()` : « Le mouvement artistique du jour » sur Du jour, « Un mouvement artistique par jour » sur Carnet et Réglages. Sur téléphone, le titre passe sur 2 lignes : interligne serré (`line-height: 1.15`), lignes équilibrées (`text-wrap: balance`) et contenu descendu (`padding-top: 10rem`). Mesuré dans Chrome de 320 à 1280 px : au moins 36 px entre le titre et le contenu (44 px sur téléphone, avant : 20 px). Tous les tests relancés : OK. `CACHE_APP` en `v11`.
+
+**Corrections / ce que j'ai refusé** :
+<!-- À compléter avec tes mots -->
