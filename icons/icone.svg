@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Icône « Un mouvement par jour » : une fiche d'enquête punaisée.
+       Source des PNG 192 et 512 px. Tout le dessin reste dans le cercle
+       central (rayon ~200 px) : Android peut découper l'icône en rond. -->
+
+  <!-- Fond de la pièce (toute la surface, sans coins arrondis : le téléphone s'en charge) -->
+  <rect width="512" height="512" fill="#14110f"/>
+
+  <!-- Fil rouge qui traverse le tableau -->
+  <path d="M40 150 L256 128 L472 210" fill="none" stroke="#a3271f" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- La fiche, légèrement penchée -->
+  <g transform="rotate(-5 256 270)">
+    <!-- Ombre portée -->
+    <rect x="150" y="146" width="220" height="262" fill="#000" opacity="0.45"/>
+    <!-- Papier jauni -->
+    <rect x="142" y="136" width="220" height="262" fill="#e9dfc9"/>
+    <!-- « Photo d'archive » : trois formes, comme un tableau abstrait -->
+    <rect x="164" y="160" width="176" height="150" fill="#2a2521"/>
+    <circle cx="220" cy="222" r="34" fill="#a3271f"/>
+    <rect x="252" y="196" width="62" height="62" fill="#b8954a"/>
+    <path d="M190 296 L238 248 L286 296 Z" fill="#e9dfc9"/>
+    <!-- Lignes de texte tapées à la machine -->
+    <rect x="164" y="330" width="140" height="10" fill="#2a2521" opacity="0.7"/>
+    <rect x="164" y="352" width="104" height="10" fill="#2a2521" opacity="0.45"/>
+  </g>
+
+  <!-- Punaise dorée, posée sur le fil -->
+  <circle cx="256" cy="128" r="24" fill="#000" opacity="0.4" transform="translate(3 5)"/>
+  <circle cx="256" cy="128" r="24" fill="#b8954a"/>
+  <circle cx="249" cy="121" r="8" fill="#e9dfc9" opacity="0.6"/>
+</svg>

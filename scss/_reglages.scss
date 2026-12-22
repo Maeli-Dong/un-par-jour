@@ -1,0 +1,49 @@
+// Bloc BEM : reglages (formulaire de la clé)
+.reglages {
+  display: flex;
+  flex-direction: column;
+  gap: $espace * 0.5;
+  margin-bottom: $espace;
+
+  &__label {
+    font-family: $police-texte;
+    color: $papier;
+  }
+
+  &__champ {
+    padding: $espace * 0.75;
+    border: none;
+    background: $papier;
+    color: $encre;
+    font-family: $police-texte;
+    font-size: 1rem;
+  }
+
+  &__bouton {
+    align-self: flex-start;
+    padding: ($espace * 0.5) ($espace * 1.5);
+    border: none;
+    background: $laiton;
+    color: $noir;
+    font-family: $police-titre;
+    font-size: 1rem;
+    cursor: pointer;
+
+    // Modificateur : bouton secondaire, discret (contour seulement)
+    &--effacer {
+      border: 1px solid $fil-rouge;
+      background: transparent;
+      color: $papier;
+
+      // Ce bouton n'a pas de display: flex, mais on protège quand même hidden
+      &[hidden] {
+        display: none;
+      }
+    }
+  }
+
+  &__aide {
+    font-size: 0.85rem;
+    color: rgba($papier, 0.7);
+  }
+}

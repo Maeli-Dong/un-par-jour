@@ -2,6 +2,9 @@
 // Un mouvement par jour — app.js
 // Étape 1 : passer d'un écran à l'autre (Du jour / Carnet / Réglages)
 // Étape 2 : lire la liste, calculer le titre du jour, afficher la fiche
+// Étape 4 : garder une note et lire le carnet
+// Étape 5 : enregistrer la clé dans Réglages
+// Étape 6 : enregistrer le service worker (sw.js)
 // =========================================================
 
 // Toutes les sections qui sont des "vues" (écrans)
@@ -458,6 +461,57 @@ function afficherCarnet(articles) {
 
 
 // =========================================================
+// ÉTAPE 5 : les réglages (la clé d'écriture)
+// =========================================================
+// Pourquoi la clé n'est pas dans le code : une page web envoie tout son
+// HTML et son JS au visiteur (Ctrl+U les montre). Une clé écrite dans
+// app.js serait donc publique. On la tape une seule fois, et elle reste
+// dans le localStorage de CE navigateur.
+
+const formCle = document.getElementById('form-cle');
+const champCle = document.getElementById('champ-cle');
+const etatCle = document.getElementById('etat-cle');
+const boutonEffacer = document.getElementById('bouton-effacer');
+
+// Met à jour l'écran selon qu'une clé est enregistrée ou non.
+// On dit seulement SI une clé existe, on n'affiche jamais son contenu.
+function afficherEtatCle() {
+  const cleEnregistree = localStorage.getItem(CLE_SECRET);
+  if (cleEnregistree) {
+    messageDans(etatCle, 'Une clé est enregistrée sur cet appareil. Tu peux en taper une nouvelle pour la remplacer.');
+    boutonEffacer.hidden = false;
+  } else {
+    messageDans(etatCle, 'Aucune clé enregistrée : tape ta clé pour pouvoir garder des mouvements.');
+    boutonEffacer.hidden = true;
+  }
+}
+
+// Enregistrer la clé
+formCle.addEventListener('submit', function (evenement) {
+  evenement.preventDefault();               // pas de rechargement de la page
+  const cle = champCle.value.trim();
+  if (cle === '') {
+    messageDans(etatCle, 'Le champ est vide : aucune clé enregistrée.', true);
+    return;
+  }
+  localStorage.setItem(CLE_SECRET, cle);
+  // On vide le champ tout de suite : la clé ne reste pas affichée, même masquée
+  champCle.value = '';
+  afficherEtatCle();
+  // On garde le message de confirmation, plus précis que l'état
+  messageDans(etatCle, 'Clé enregistrée. Elle sera vérifiée par le serveur au premier « Garder ».');
+});
+
+// Effacer la clé (utile sur un ordinateur partagé, ou pour tester le refus)
+boutonEffacer.addEventListener('click', function () {
+  localStorage.removeItem(CLE_SECRET);
+  afficherEtatCle();
+});
+
+afficherEtatCle();
+
+
+// =========================================================
 // DÉMARRAGE (en dernier : toutes les fonctions et constantes existent déjà)
 // =========================================================
 
@@ -475,3 +529,13 @@ if (vuesPermises.includes(vueDemandee)) {
 
 // L'article du jour se charge toujours, même si on ouvre directement le Carnet
 demarrerJour();
+
+// Étape 6 : on enregistre le service worker (sw.js), si le navigateur le permet.
+// Chemin relatif : sw.js est à côté de index.html.
+// Il ne marche qu'en http://localhost ou en https (jamais en file://).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function () {
+    // L'app fonctionne quand même sans service worker (seulement pas hors ligne)
+    console.warn('Service worker non enregistré');
+  });
+}

@@ -8,6 +8,11 @@
   <meta name="theme-color" content="#14110f">
   <!-- Chemins relatifs (sans / au début) : ça marche en local ET en ligne -->
   <link rel="stylesheet" href="css/style.css">
+  <!-- Étape 6 : le manifeste rend l'app installable (nom, icônes, couleurs, raccourcis) -->
+  <link rel="manifest" href="manifest.json">
+  <!-- Icône de l'onglet (SVG, nette à toutes les tailles) et icône pour l'écran d'accueil d'iPhone -->
+  <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icone-192.png">
 </head>
 <body>
 
@@ -45,7 +50,21 @@
 
     <section class="vue" id="vue-reglages" data-vue="reglages" hidden>
       <h2 class="vue__titre">Réglages</h2>
-      <p>Le champ du secret s'affichera ici (étape 5).</p>
+      <!-- État de la clé : dit seulement s'il y en a une, sans jamais l'afficher -->
+      <p class="message" id="etat-cle" role="status"></p>
+
+      <form class="reglages" id="form-cle">
+        <label class="reglages__label" for="champ-cle">Clé d'écriture du carnet</label>
+        <!-- type="password" : les caractères sont masqués pendant la frappe.
+             autocomplete="off" : le navigateur ne propose pas de la retenir. -->
+        <input class="reglages__champ" id="champ-cle" name="cle" type="password" autocomplete="off" required>
+        <button class="reglages__bouton" type="submit">Enregistrer la clé</button>
+      </form>
+
+      <!-- Caché tant qu'aucune clé n'est enregistrée -->
+      <button class="reglages__bouton reglages__bouton--effacer" id="bouton-effacer" type="button" hidden>Effacer la clé de cet appareil</button>
+
+      <p class="reglages__aide">La clé reste uniquement dans ce navigateur. Elle n'est jamais réaffichée, ni écrite dans le code de l'app.</p>
     </section>
   </main>
 
