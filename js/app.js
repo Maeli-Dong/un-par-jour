@@ -5,6 +5,7 @@
 // Étape 4 : garder une note et lire le carnet
 // Étape 5 : enregistrer la clé dans Réglages
 // Étape 6 : enregistrer le service worker (sw.js)
+// Étape 7 : hors ligne (date des données du carnet, messages)
 // =========================================================
 
 // Toutes les sections qui sont des "vues" (écrans)
@@ -96,7 +97,10 @@ function creerElement(balise, classe, texte) {
 // ou null s'il n'y a aucune liste du tout.
 async function chargerListe() {
   try {
-    const reponse = await fetch(URL_LISTE);
+    // cache: 'no-store' : on oblige le navigateur à redemander la liste au réseau.
+    // Sans ça, opensheet autorise le navigateur à resservir sa copie pendant 42 s
+    // (en-tête Cache-Control: max-age=42), même hors ligne.
+    const reponse = await fetch(URL_LISTE, { cache: 'no-store' });
     // reponse.ok est faux si le serveur répond une erreur (404, 500...)
     if (!reponse.ok) {
       throw new Error('Liste indisponible');
@@ -168,8 +172,10 @@ async function chargerArticle(titre) {
   try {
     reponse = await fetch(adresse);
   } catch (erreur) {
-    // fetch n'échoue de cette façon que s'il n'y a pas de réseau du tout
-    throw new Error('Pas de connexion : impossible d\'ouvrir le dossier du jour. Reconnecte-toi puis recharge la page.');
+    // fetch n'échoue de cette façon que s'il n'y a pas de réseau du tout.
+    // (Étape 7 : si l'article a déjà été ouvert aujourd'hui, le service worker
+    // renvoie sa copie et on n'arrive pas ici.)
+    throw new Error('Hors ligne : le dossier du jour n\'a pas encore été ouvert aujourd\'hui sur cet appareil. Reconnecte-toi pour le découvrir.');
   }
 
   if (reponse.status === 404) {
@@ -427,8 +433,36 @@ async function chargerCarnet() {
       throw new Error('Réponse invalide');
     }
     afficherCarnet(resultat.data);
+    afficherDateCarnet(reponse);
   } catch (erreur) {
-    messageDans(messageCarnet, 'Impossible de lire le carnet pour le moment. Vérifie ta connexion puis rouvre cet écran.', true);
+    document.getElementById('date-carnet').hidden = true;
+    if (navigator.onLine) {
+      messageDans(messageCarnet, 'Impossible de lire le carnet pour le moment. Réessaie dans un instant.', true);
+    } else {
+      // Hors ligne et aucune copie gardée (le carnet n'a jamais été ouvert en ligne ici)
+      messageDans(messageCarnet, 'Hors ligne : le carnet n\'a encore jamais été ouvert sur cet appareil. Reconnecte-toi pour le lire.', true);
+    }
+  }
+}
+
+// Étape 7 : affiche la date des données du carnet.
+// Le serveur met l'heure de sa réponse dans l'en-tête "Date". Hors ligne,
+// le service worker rend la copie gardée, AVEC son en-tête d'origine :
+// on voit donc de quand datent les notes affichées.
+function afficherDateCarnet(reponse) {
+  const zone = document.getElementById('date-carnet');
+  const date = new Date(reponse.headers.get('Date'));
+  if (isNaN(date)) {
+    zone.hidden = true;                      // pas d'en-tête Date : on n'affiche rien
+    return;
+  }
+  const texte = date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })
+    + ' à ' + date.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
+  // navigator.onLine est faux quand l'appareil n'a pas de réseau
+  if (navigator.onLine) {
+    messageDans(zone, 'Carnet lu le ' + texte + '.');
+  } else {
+    messageDans(zone, 'Hors ligne : carnet tel qu\'il était le ' + texte + '.');
   }
 }
 

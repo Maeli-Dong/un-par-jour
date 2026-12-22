@@ -44,6 +44,8 @@
     <section class="vue" id="vue-carnet" data-vue="carnet" hidden>
       <h2 class="vue__titre">Mon carnet</h2>
       <p class="message" id="message-carnet" role="status">Ouverture du carnet…</p>
+      <!-- Étape 7 : date des données du carnet (utile hors ligne : on voit leur âge) -->
+      <p class="message message--discret" id="date-carnet" hidden></p>
       <!-- Les fiches gardées sont ajoutées ici par app.js (avec textContent) -->
       <ul class="carnet" id="liste-carnet"></ul>
     </section>

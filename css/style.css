@@ -57,6 +57,10 @@ img {
   border-left: 4px solid #a3271f;
   background: rgba(163, 39, 31, 0.15);
 }
+.message--discret {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
 
 .fiche {
   padding: 1.5rem;

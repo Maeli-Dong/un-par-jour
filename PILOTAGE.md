@@ -158,3 +158,48 @@ Pourquoi :
 
 **Corrections / ce que j'ai refusé** :
 <!-- À compléter avec tes mots -->
+
+---
+
+## 2026-12-22 — Étape 7 : hors ligne
+
+**Objectif** : en mode avion, l'app s'ouvre, calcule le titre sur la dernière liste, affiche le carnet avec la date de ses données, et l'article du jour s'il a été ouvert ce jour-là (sinon un message).
+
+**Demandes à l'assistant** :
+- `sw.js` : trois caches et trois stratégies. L'app en **cache d'abord** (étape 6). Le carnet (`api/`) et le résumé Wikipédia en **réseau d'abord** : copie rangée à chaque réponse correcte, rendue quand le réseau échoue. Les images Wikipédia en **cache d'abord** (bonus 1).
+- Pour l'article, le service worker ne garde que le **dernier résumé ouvert**. Le lendemain, le titre change : la copie ne correspond plus, et la page affiche un message.
+- `app.js` : `afficherDateCarnet()` lit l'en-tête HTTP `Date` de la réponse du carnet. Hors ligne, la copie du cache garde son en-tête d'origine, donc la date affichée est celle des données. Messages hors ligne précis pour l'article et le carnet.
+- Modificateur Sass `message--discret` pour la ligne de date.
+
+**Ce qui a marché / échoué** :
+- **Échec trouvé par les tests** : hors ligne, la liste ne venait pas de `localStorage`. Cause : opensheet envoie `Cache-Control: max-age=42`, donc le navigateur resservait sa propre copie pendant 42 s sans demander au réseau. Corrigé avec `fetch(URL_LISTE, { cache: 'no-store' })`. C'est aussi plus juste : la liste est vraiment lue à chaque ouverture.
+- Testé dans Chrome sans fenêtre, réseau coupé **pour la page et pour le service worker** : l'app s'ouvre ; « Liste hors ligne, enregistrée le 22/12/2026 » ; l'article du jour (Fauvisme) et son image s'affichent ; le carnet s'affiche avec « Hors ligne : carnet tel qu'il était le 22 décembre 2026 à 16:56 ». Article jamais ouvert → « Hors ligne : le dossier du jour n'a pas encore été ouvert aujourd'hui… ». Carnet jamais ouvert → message. De retour en ligne, tout se recharge. Aucune erreur JavaScript.
+- Les tests des étapes 4, 5 et 6 ont été relancés : toujours OK.
+- `CACHE_APP` passé de `v1` à `v2` (les fichiers de l'app ont changé).
+
+**Corrections / ce que j'ai refusé** :
+<!-- À compléter avec tes mots -->
+
+---
+
+## 2026-12-22 — Étape 8 : vérification du CSS
+
+- 10 partiels Sass, tous assemblés par `@import` dans `scss/style.scss` : `_variables`, `_base`, `_entete`, `_vue`, `_message`, `_fiche`, `_garder`, `_carnet`, `_reglages`, `_menu`.
+- Toutes les classes du HTML et celles créées par le JS sont en BEM (`bloc`, `bloc__element`, `bloc__element--modificateur`).
+- Aucun `innerHTML` dans le code (le mot n'apparaît que dans un commentaire qui dit de ne pas l'utiliser).
+
+---
+
+## 2026-12-22 — Étape 9 : préparation de la mise en ligne
+
+**Fait par l'assistant** :
+- Dossier `en-ligne/` (ajouté à `.gitignore` **avant** d'y créer des fichiers) avec `identifiants.php` pour le serveur, et une **nouvelle clé**, différente de la clé locale.
+- `secret.txt` (ignoré par Git) : l'adresse de l'app (à compléter) et cette clé. C'est le fichier à remettre dans le devoir Teams.
+- Section « Mettre en ligne » dans CLAUDE.md : quels fichiers envoyer par FTP, lesquels ne pas envoyer.
+
+**À faire par moi** (il faut mes accès) :
+- [ ] Remplir le nom, l'utilisateur et le mot de passe de la base de l'espace dans `en-ligne/identifiants.php`.
+- [ ] Importer `base/carnet.sql` dans le phpMyAdmin de l'espace.
+- [ ] Envoyer les fichiers par FTP dans `oeuvre/`.
+- [ ] Tester en ligne : lecture `api/carnet.php`, écriture sans clé refusée (401), écriture avec la clé de `secret.txt`, installation sur Android et raccourcis (appui long).
+- [ ] Compléter les adresses dans REMISE.md, CLAUDE.md et `secret.txt`.

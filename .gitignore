@@ -4,6 +4,8 @@ node_modules/
 # SECRETS : ne doivent JAMAIS aller sur GitHub
 api/identifiants.php
 secret.txt
+# Version EN LIGNE des identifiants (préparée ici, envoyée par FTP, jamais dans Git)
+en-ligne/
 
 # Fichiers système
 .DS_Store
