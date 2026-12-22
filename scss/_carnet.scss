@@ -1,0 +1,55 @@
+// Bloc BEM : carnet (le tableau d'enquête avec les fiches gardées)
+.carnet {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: $espace * 1.5;
+
+  // Une fiche punaisée au tableau
+  &__fiche {
+    position: relative;
+    padding: ($espace * 1.5) $espace $espace;
+    background: $papier;
+    color: $encre;
+    font-family: $police-texte;
+    box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
+    transform: rotate(-1deg);
+
+    // Une fiche sur deux penche dans l'autre sens
+    &:nth-child(even) {
+      transform: rotate(1deg);
+    }
+
+    // La punaise dorée (dessinée en CSS, pas d'image)
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.4rem;
+      left: 50%;
+      width: 0.9rem;
+      height: 0.9rem;
+      margin-left: -0.45rem;
+      border-radius: 50%;
+      background: $laiton;
+      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  &__titre {
+    margin: 0 0 0.25rem;
+    font-family: $police-titre;
+  }
+
+  &__date {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+
+  &__note {
+    margin: ($espace * 0.5) 0 0;
+    line-height: 1.5;
+    white-space: pre-line;                   // garde les retours à la ligne de la note
+  }
+}

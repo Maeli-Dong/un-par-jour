@@ -24,11 +24,23 @@
       <p class="message" id="message-jour" role="status">Ouverture du dossier…</p>
       <!-- La fiche est construite ici par app.js (avec textContent, jamais innerHTML) -->
       <div id="fiche-jour"></div>
+
+      <!-- Garder l'article dans le carnet. Caché (hidden) tant que la fiche n'est pas affichée. -->
+      <form class="garder" id="form-garder" hidden>
+        <label class="garder__label" for="champ-note">Ma note (obligatoire, 500 caractères maximum)</label>
+        <!-- maxlength empêche de taper plus de 500 caractères ; le PHP vérifie quand même -->
+        <textarea class="garder__champ" id="champ-note" name="note" rows="4" maxlength="500" required></textarea>
+        <p class="garder__compteur" id="compteur-note">0 / 500</p>
+        <button class="garder__bouton" type="submit">Garder</button>
+        <p class="message" id="message-garder" role="status" hidden></p>
+      </form>
     </section>
 
     <section class="vue" id="vue-carnet" data-vue="carnet" hidden>
       <h2 class="vue__titre">Mon carnet</h2>
-      <p>Les mouvements gardés s'afficheront ici (étape 4).</p>
+      <p class="message" id="message-carnet" role="status">Ouverture du carnet…</p>
+      <!-- Les fiches gardées sont ajoutées ici par app.js (avec textContent) -->
+      <ul class="carnet" id="liste-carnet"></ul>
     </section>
 
     <section class="vue" id="vue-reglages" data-vue="reglages" hidden>

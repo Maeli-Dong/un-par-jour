@@ -23,6 +23,10 @@ function afficherVue(nom) {
       bouton.removeAttribute('aria-current');
     }
   });
+  // Étape 4 : à chaque ouverture du Carnet, on relit le carnet sur le serveur
+  if (nom === 'carnet') {
+    chargerCarnet();
+  }
 }
 
 // Au clic sur un bouton du menu, on affiche sa vue
@@ -32,18 +36,7 @@ boutons.forEach(function (bouton) {
   });
 });
 
-// Au démarrage : on lit ?vue=... dans l'adresse.
-// Ça servira pour ta fonction perso (raccourcis de l'icône) :
-// "Mon carnet" ouvrira index.html?vue=carnet
-const parametres = new URLSearchParams(window.location.search);
-const vueDemandee = parametres.get('vue');
-const vuesPermises = ['jour', 'carnet', 'reglages'];
-
-if (vuesPermises.includes(vueDemandee)) {
-  afficherVue(vueDemandee);
-} else {
-  afficherVue('jour');
-}
+// (Le démarrage, qui lit ?vue= dans l'adresse, est tout en bas du fichier.)
 
 
 // =========================================================
@@ -282,6 +275,9 @@ async function demarrerJour() {
   try {
     const article = await chargerArticle(titre);
     afficherFiche(article, titre);
+    // Étape 4 : on retient le titre à garder et on montre le formulaire sous la fiche
+    titreAGarder = article.title || titre;
+    formGarder.hidden = false;
     if (liste.horsLigne) {
       // On prévient que la liste vient de l'appareil, avec sa date
       const date = new Date(liste.date).toLocaleDateString('fr-BE');
@@ -295,4 +291,187 @@ async function demarrerJour() {
   }
 }
 
+
+// =========================================================
+// ÉTAPE 4 : garder un article et lire le carnet
+// =========================================================
+
+// Adresse de l'API (chemin relatif : marche en local et en ligne)
+const URL_CARNET = 'api/carnet.php';
+
+// Nom de la case de localStorage où sera rangée la clé (écran Réglages, étape 5)
+const CLE_SECRET = 'cle-carnet';
+
+// Éléments de la page (voir index.html)
+const formGarder = document.getElementById('form-garder');
+const champNote = document.getElementById('champ-note');
+const compteurNote = document.getElementById('compteur-note');
+const boutonGarder = formGarder.querySelector('.garder__bouton');
+const messageGarder = document.getElementById('message-garder');
+const messageCarnet = document.getElementById('message-carnet');
+const listeCarnet = document.getElementById('liste-carnet');
+
+// Le titre de l'article affiché (rempli par demarrerJour quand la fiche est prête)
+let titreAGarder = '';
+
+
+// ---------- Outils ----------
+
+// Affiche un message dans une zone donnée (même principe que afficherMessage de l'étape 2)
+function messageDans(zone, texte, estErreur) {
+  zone.textContent = texte;
+  zone.classList.toggle('message--erreur', estErreur === true);
+  zone.hidden = false;
+}
+
+// Lit la réponse JSON de l'API. Si ce n'est pas du JSON (panne du serveur),
+// on renvoie un objet vide au lieu de planter.
+async function lireJson(reponse) {
+  try {
+    return await reponse.json();
+  } catch (erreur) {
+    return {};
+  }
+}
+
+// Transforme "2026-12-22 16:14:08" (format MySQL) en "22 décembre 2026"
+function dateLisible(dateMysql) {
+  // On remplace l'espace par un T : "2026-12-22T16:14:08" est compris par tous les navigateurs
+  const date = new Date(String(dateMysql).replace(' ', 'T'));
+  if (isNaN(date)) {
+    return '';                               // date illisible : on n'affiche rien plutôt que "Invalid Date"
+  }
+  return date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+
+// ---------- Le compteur de caractères ----------
+
+// À chaque frappe, on affiche le nombre de caractères tapés
+champNote.addEventListener('input', function () {
+  compteurNote.textContent = champNote.value.length + ' / 500';
+});
+
+
+// ---------- Garder ----------
+
+formGarder.addEventListener('submit', async function (evenement) {
+  // Empêche le formulaire de recharger la page (comportement par défaut)
+  evenement.preventDefault();
+
+  const note = champNote.value.trim();
+  const cle = localStorage.getItem(CLE_SECRET);
+
+  // Vérifications avant d'envoyer (le serveur vérifie quand même tout)
+  if (note === '') {
+    messageDans(messageGarder, 'Écris une note avant de garder ce mouvement.', true);
+    champNote.focus();
+    return;
+  }
+  if (note.length > 500) {
+    messageDans(messageGarder, 'La note est trop longue (500 caractères maximum).', true);
+    return;
+  }
+  if (!cle) {
+    messageDans(messageGarder, 'Aucune clé enregistrée : tape ta clé dans Réglages, puis réessaie. Rien n\'a été gardé.', true);
+    return;
+  }
+
+  // On désactive le bouton pendant l'envoi : un double clic ne crée pas deux fiches
+  boutonGarder.disabled = true;
+  messageDans(messageGarder, 'Envoi en cours…');
+
+  try {
+    const reponse = await fetch(URL_CARNET, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',  // on envoie du JSON
+        'X-Cle': cle                         // la clé, que le PHP compare avec la sienne
+      },
+      body: JSON.stringify({ titre: titreAGarder, note: note })
+    });
+    const resultat = await lireJson(reponse);
+
+    if (reponse.status === 201) {
+      messageDans(messageGarder, '« ' + titreAGarder + ' » est épinglé dans ton carnet.');
+      champNote.value = '';
+      compteurNote.textContent = '0 / 500';
+    } else if (reponse.status === 401 || reponse.status === 403) {
+      messageDans(messageGarder, 'Clé refusée : vérifie ta clé dans Réglages. Rien n\'a été gardé.', true);
+    } else {
+      // 400, 422, 500... : on montre le message en français envoyé par le PHP s'il y en a un
+      messageDans(messageGarder, resultat.erreur || 'Le carnet n\'a pas pu garder la note (erreur ' + reponse.status + ').', true);
+    }
+  } catch (erreur) {
+    // fetch échoue : pas de réseau
+    messageDans(messageGarder, 'Pas de connexion : la note n\'a pas été gardée. Réessaie une fois en ligne.', true);
+  }
+
+  boutonGarder.disabled = false;
+});
+
+
+// ---------- Lire le carnet ----------
+
+// Lit le carnet sur le serveur et l'affiche dans la vue Carnet
+async function chargerCarnet() {
+  messageDans(messageCarnet, 'Ouverture du carnet…');
+
+  try {
+    const reponse = await fetch(URL_CARNET);
+    const resultat = await lireJson(reponse);
+    if (!reponse.ok || !Array.isArray(resultat.data)) {
+      throw new Error('Réponse invalide');
+    }
+    afficherCarnet(resultat.data);
+  } catch (erreur) {
+    messageDans(messageCarnet, 'Impossible de lire le carnet pour le moment. Vérifie ta connexion puis rouvre cet écran.', true);
+  }
+}
+
+// Construit une fiche par article gardé : titre, date, note
+function afficherCarnet(articles) {
+  listeCarnet.replaceChildren();
+
+  if (articles.length === 0) {
+    messageDans(messageCarnet, 'Le carnet est vide : garde ton premier mouvement depuis l\'écran « Du jour ».');
+    return;
+  }
+  messageCarnet.hidden = true;
+
+  articles.forEach(function (article) {
+    const fiche = creerElement('li', 'carnet__fiche');
+    fiche.append(creerElement('h3', 'carnet__titre', article.titre));
+
+    // <time> avec datetime : la date est aussi lisible par les machines
+    const date = dateLisible(article.date);
+    if (date) {
+      const temps = creerElement('time', 'carnet__date', 'Gardé le ' + date);
+      temps.dateTime = String(article.date).replace(' ', 'T');
+      fiche.append(temps);
+    }
+
+    fiche.append(creerElement('p', 'carnet__note', article.note));
+    listeCarnet.append(fiche);
+  });
+}
+
+
+// =========================================================
+// DÉMARRAGE (en dernier : toutes les fonctions et constantes existent déjà)
+// =========================================================
+
+// On lit ?vue=... dans l'adresse. Sert à ta fonction perso (raccourcis de l'icône) :
+// le raccourci "Mon carnet" ouvrira index.html?vue=carnet
+const parametres = new URLSearchParams(window.location.search);
+const vueDemandee = parametres.get('vue');
+const vuesPermises = ['jour', 'carnet', 'reglages'];
+
+if (vuesPermises.includes(vueDemandee)) {
+  afficherVue(vueDemandee);
+} else {
+  afficherVue('jour');
+}
+
+// L'article du jour se charge toujours, même si on ouvre directement le Carnet
 demarrerJour();

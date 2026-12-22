@@ -1,0 +1,51 @@
+// Bloc BEM : garder (formulaire de note sous la fiche)
+.garder {
+  margin-top: $espace * 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: $espace * 0.5;
+
+  // Le formulaire a un display: flex : sans cette ligne, l'attribut hidden ne le cacherait plus
+  &[hidden] {
+    display: none;
+  }
+
+  &__label {
+    font-family: $police-texte;
+    color: $papier;
+  }
+
+  &__champ {
+    padding: $espace * 0.75;
+    border: none;
+    background: $papier;
+    color: $encre;
+    font: inherit;
+    font-family: $police-texte;
+    resize: vertical;
+  }
+
+  &__compteur {
+    margin: 0;
+    align-self: flex-end;
+    font-size: 0.8rem;
+    color: rgba($papier, 0.7);
+  }
+
+  &__bouton {
+    align-self: flex-start;
+    padding: ($espace * 0.5) ($espace * 1.5);
+    border: none;
+    background: $fil-rouge;
+    color: $papier;
+    font-family: $police-titre;
+    font-size: 1.1rem;
+    cursor: pointer;
+
+    // Pendant l'envoi, le bouton est désactivé
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  }
+}

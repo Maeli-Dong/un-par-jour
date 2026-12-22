@@ -104,6 +104,95 @@ img {
   color: #a3271f;
 }
 
+.garder {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.garder[hidden] {
+  display: none;
+}
+.garder__label {
+  font-family: "Courier New", Courier, monospace;
+  color: #e9dfc9;
+}
+.garder__champ {
+  padding: 0.75rem;
+  border: none;
+  background: #e9dfc9;
+  color: #2a2521;
+  font: inherit;
+  font-family: "Courier New", Courier, monospace;
+  resize: vertical;
+}
+.garder__compteur {
+  margin: 0;
+  align-self: flex-end;
+  font-size: 0.8rem;
+  color: rgba(233, 223, 201, 0.7);
+}
+.garder__bouton {
+  align-self: flex-start;
+  padding: 0.5rem 1.5rem;
+  border: none;
+  background: #a3271f;
+  color: #e9dfc9;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.garder__bouton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.carnet {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.5rem;
+}
+.carnet__fiche {
+  position: relative;
+  padding: 1.5rem 1rem 1rem;
+  background: #e9dfc9;
+  color: #2a2521;
+  font-family: "Courier New", Courier, monospace;
+  box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
+  transform: rotate(-1deg);
+}
+.carnet__fiche:nth-child(even) {
+  transform: rotate(1deg);
+}
+.carnet__fiche::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-left: -0.45rem;
+  border-radius: 50%;
+  background: #b8954a;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+.carnet__titre {
+  margin: 0 0 0.25rem;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.carnet__date {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.carnet__note {
+  margin: 0.5rem 0 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
 .menu {
   position: fixed;
   left: 0;
