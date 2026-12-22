@@ -1,0 +1,73 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #14110f;
+  color: #e9dfc9;
+  font-family: "Courier New", Courier, monospace;
+  line-height: 1.5;
+  padding-bottom: 4rem;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.entete {
+  padding: 2rem 1rem 1rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(184, 149, 74, 0.4);
+}
+.entete__surtitre {
+  margin: 0;
+  color: #b8954a;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.entete__titre {
+  margin: 0.25em 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+}
+
+.vue {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.vue__titre {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+  color: #b8954a;
+}
+
+.menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: #14110f;
+  border-top: 1px solid rgba(184, 149, 74, 0.4);
+}
+.menu__bouton {
+  flex: 1;
+  padding: 1rem;
+  border: 0;
+  background: none;
+  color: #e9dfc9;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.menu__bouton[aria-current=page] {
+  color: #b8954a;
+  box-shadow: inset 0 3px 0 #a3271f;
+}

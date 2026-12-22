@@ -1,0 +1,12 @@
+// Bloc BEM : vue (un écran de l'app)
+.vue {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: $espace;
+
+  &__titre {
+    font-family: $police-titre;
+    font-weight: normal;
+    color: $laiton;
+  }
+}

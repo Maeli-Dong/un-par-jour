@@ -1,0 +1,12 @@
+{
+  "name": "un-par-jour",
+  "private": true,
+  "description": "Un mouvement par jour — examen Nouvelles technologies",
+  "scripts": {
+    "sass": "sass scss/style.scss css/style.css --no-source-map --silence-deprecation=import",
+    "sass:watch": "sass scss/style.scss css/style.css --no-source-map --silence-deprecation=import --watch"
+  },
+  "devDependencies": {
+    "sass": "^1.83.0"
+  }
+}

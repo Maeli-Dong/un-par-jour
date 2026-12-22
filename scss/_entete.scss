@@ -1,0 +1,20 @@
+// Bloc BEM : entete
+.entete {
+  padding: $espace * 2 $espace $espace;
+  text-align: center;
+  border-bottom: 1px solid rgba($laiton, 0.4);
+
+  &__surtitre {
+    margin: 0;
+    color: $laiton;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  &__titre {
+    margin: 0.25em 0 0;
+    font-family: $police-titre;
+    font-weight: normal;
+  }
+}

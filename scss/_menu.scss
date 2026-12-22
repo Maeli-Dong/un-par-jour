@@ -1,0 +1,27 @@
+// Bloc BEM : menu (barre fixée en bas)
+.menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: $noir;
+  border-top: 1px solid rgba($laiton, 0.4);
+
+  &__bouton {
+    flex: 1;
+    padding: $espace;
+    border: 0;
+    background: none;
+    color: $papier;
+    font-family: $police-texte;
+    font-size: 0.9rem;
+    cursor: pointer;
+
+    // Le bouton de la vue active : souligné d'un fil rouge
+    &[aria-current='page'] {
+      color: $laiton;
+      box-shadow: inset 0 3px 0 $fil-rouge;
+    }
+  }
+}

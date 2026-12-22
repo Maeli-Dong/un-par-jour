@@ -1,0 +1,10 @@
+# Outils installés par npm (se réinstallent avec "npm install")
+node_modules/
+
+# SECRETS : ne doivent JAMAIS aller sur GitHub
+api/identifiants.php
+secret.txt
+
+# Fichiers système
+.DS_Store
+Thumbs.db

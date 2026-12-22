@@ -1,0 +1,7 @@
+// Fichier principal : il ne contient que des @import des partiels.
+// Sass le compile en css/style.css
+@import 'variables';
+@import 'base';
+@import 'entete';
+@import 'vue';
+@import 'menu';
