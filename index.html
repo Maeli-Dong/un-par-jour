@@ -20,7 +20,10 @@
   <main>
     <section class="vue" id="vue-jour" data-vue="jour">
       <h2 class="vue__titre">Le mouvement du jour</h2>
-      <p>L'article du jour s'affichera ici (étape 2).</p>
+      <!-- Messages (chargement, erreur, liste hors ligne). role="status" : un lecteur d'écran les annonce -->
+      <p class="message" id="message-jour" role="status">Ouverture du dossier…</p>
+      <!-- La fiche est construite ici par app.js (avec textContent, jamais innerHTML) -->
+      <div id="fiche-jour"></div>
     </section>
 
     <section class="vue" id="vue-carnet" data-vue="carnet" hidden>

@@ -1,0 +1,12 @@
+// Bloc BEM : message (chargement, liste hors ligne, erreurs)
+.message {
+  font-family: $police-texte;
+  color: $papier;
+
+  // Modificateur : message d'erreur, bordé de fil rouge
+  &--erreur {
+    padding: $espace;
+    border-left: 4px solid $fil-rouge;
+    background: rgba($fil-rouge, 0.15);
+  }
+}
