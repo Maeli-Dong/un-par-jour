@@ -9,7 +9,9 @@
 
 ## Adresse en ligne
 
-https://oeuvre-<!-- nom de l'espace -->.techniques-graphiques.be/
+https://oeuvre-maeli.techniques-graphiques.be/
+
+API du carnet (lecture publique) : https://oeuvre-maeli.techniques-graphiques.be/api/carnet.php
 
 ## Mettre en ligne (FTP)
 
@@ -24,6 +26,8 @@ Ne pas envoyer : `scss/`, `node_modules/`, `base/`, les `.md`, `package*.json`, 
 Une seule fois : importer `base/carnet.sql` dans le phpMyAdmin de l'espace.
 
 Après chaque modification : changer `CACHE_APP` dans `sw.js`, puis renvoyer les fichiers modifiés.
+
+Tests en ligne : l'hébergeur bloque les navigateurs automatiques (Chrome « headless » reçoit une erreur 429). Vérifier l'app en ligne dans un vrai navigateur ; `curl` sert seulement à tester l'API.
 
 ## Fichiers et rôles
 
@@ -47,7 +51,7 @@ Après chaque modification : changer `CACHE_APP` dans `sw.js`, puis renvoyer les
 ## Règles du projet
 
 - JavaScript sans framework, sans bibliothèque.
-- Chemins **relatifs** (`css/style.css`, pas `/css/style.css`) : le site est dans un sous-dossier en local et à la racine en ligne.
+- Chemins **relatifs** (`css/style.css`, pas `/css/style.css`) : le site est dans un sous-dossier en local (`/maeli/un-par-jour/`) et à la racine en ligne (`oeuvre-maeli…`, qui sert le dossier `oeuvre/`).
 - Aucun secret dans le code ni dans Git : `api/identifiants.php`, `en-ligne/` et `secret.txt` sont dans `.gitignore`. La clé est tapée dans Réglages (localStorage) et envoyée dans l'en-tête `X-Cle`.
 - Toute réponse de l'API est en JSON : `{ "data": ... }` ou `{ "erreur": ... }` (201, 400, 401, 405, 422, 500). Requêtes préparées.
 - Le résumé Wikipédia est lu par la page, jamais par le PHP. Pas de boucle sur la liste (erreur 429).

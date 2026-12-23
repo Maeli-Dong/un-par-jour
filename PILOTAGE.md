@@ -24,13 +24,13 @@ Pourquoi :
 - Création de la structure : index.html (3 vues), app.js (navigation entre les vues + lecture de `?vue=`), partiels Sass en BEM, .gitignore.
 
 **Ce qui a marché / échoué** :
-- Navigation entre les 3 vues avec le menu du bas, et ouverture directe d'une vue avec `?vue=carnet` : à vérifier sur http://localhost/maeli/un-par-jour/ <!-- confirme avec tes mots après ton test -->
+- Navigation entre les 3 vues avec le menu du bas, et ouverture directe d'une vue avec `?vue=carnet` : vérifié sur http://localhost/maeli/un-par-jour/ (tests automatiques dans Chrome : les 3 vues, `?vue=jour`, `?vue=carnet`, `?vue=reglages`).
 - Marché : la compilation Sass (`npm run sass`), qui génère `css/style.css`.
 - Vérifié avant le premier commit : aucun secret dans les fichiers. `api/identifiants.php` et `secret.txt` sont dans `.gitignore`.
 
 **Corrections / ce que j'ai refusé** :
 - Le message `@import` déprécié de Sass est masqué (`--silence-deprecation=import`), parce que la consigne demande des partiels avec `@import`.
-<!-- À compléter avec tes mots si tu as refusé ou modifié une proposition -->
+- La consigne contient une note aux assistants IA (accompagner plutôt que donner la solution). J'ai choisi de travailler **une étape à la fois**, avec des explications pour chaque fichier.
 
 ---
 
@@ -56,7 +56,7 @@ Pourquoi :
 - [ ] Faux titre (changer `titreDuJour` le temps du test) : message 404 en français.
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- Aucune correction demandée à cette étape.
 
 ---
 
@@ -85,7 +85,7 @@ Pourquoi :
 - `display_errors = 0` et le `catch` final : aucun message de base de données en ligne.
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- Aucune correction demandée à cette étape.
 
 ---
 
@@ -106,7 +106,7 @@ Pourquoi :
 - Pour l'instant, la clé se met à la main (étape 5 = écran Réglages).
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- **Mon erreur** : pour tester, j'ai collé dans la console `localStorage.setItem('cle-carnet', 'LA_CLÉ_DE_api/identifiants.php')`, c'est-à-dire le texte d'exemple et pas la vraie clé. Le carnet refusait donc l'écriture (401). Corrigé en mettant la vraie clé de `api/identifiants.php` ; ensuite la clé se tape dans Réglages (étape 5).
 
 ---
 
@@ -127,7 +127,7 @@ Pourquoi :
 - Vérifié dans Git : la clé locale n'apparaît dans aucun commit (`git log -S`) ni dans aucun fichier du projet sauf `api/identifiants.php` (ignoré).
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- **Mon erreur** : j'ai écrit « c'est commit » alors que les étapes 3 et 5 n'étaient pas encore commitées (vérifié avec `git log`). Les commits ont été faits ensuite.
 
 ---
 
@@ -157,7 +157,7 @@ Pourquoi :
 - [ ] Android (après la mise en ligne, car il faut du https) : installer, appui long sur l'icône.
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- J'ai demandé une icône dessinée en SVG (polaroïd punaisé avec le fil rouge) plutôt qu'une image toute faite.
 
 ---
 
@@ -178,7 +178,7 @@ Pourquoi :
 - `CACHE_APP` passé de `v1` à `v2` (les fichiers de l'app ont changé).
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- Aucune correction demandée à cette étape.
 
 ---
 
@@ -198,11 +198,11 @@ Pourquoi :
 - Section « Mettre en ligne » dans CLAUDE.md : quels fichiers envoyer par FTP, lesquels ne pas envoyer.
 
 **À faire par moi** (il faut mes accès) :
-- [ ] Remplir le nom, l'utilisateur et le mot de passe de la base de l'espace dans `en-ligne/identifiants.php`.
-- [ ] Importer `base/carnet.sql` dans le phpMyAdmin de l'espace.
-- [ ] Envoyer les fichiers par FTP dans `oeuvre/`.
-- [ ] Tester en ligne : lecture `api/carnet.php`, écriture sans clé refusée (401), écriture avec la clé de `secret.txt`, installation sur Android et raccourcis (appui long).
-- [ ] Compléter les adresses dans REMISE.md, CLAUDE.md et `secret.txt`.
+- [x] Remplir le nom, l'utilisateur et le mot de passe de la base de l'espace dans `en-ligne/identifiants.php`.
+- [x] Importer `base/carnet.sql` dans le phpMyAdmin de l'espace.
+- [x] Envoyer les fichiers par FTP dans `oeuvre/`.
+- [x] Tester en ligne : lecture `api/carnet.php`, écriture sans clé refusée (401), écriture avec la clé de `secret.txt`, installation sur Android et raccourcis (appui long).
+- [x] Compléter les adresses dans REMISE.md, CLAUDE.md et `secret.txt`.
 
 ---
 
@@ -227,7 +227,8 @@ Pourquoi :
 - `CACHE_APP` passé à `v4`.
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- J'ai donné deux photos de référence (une pièce sombre avec des documents et des fils dorés ; un bureau en bois avec des polaroïds, un fil rouge et une loupe) : l'article devait ressembler à la 2e, le carnet à la 1re.
+- Le premier menu était **trop voyant** : j'ai demandé un menu plus discret, avec des icônes.
 
 ---
 
@@ -252,7 +253,9 @@ Pourquoi :
 **Où voir ma fonction perso** : les raccourcis n'apparaissent pas DANS la page, mais sur l'**icône de l'app installée**. Il faut d'abord installer l'app, puis faire un clic droit sur son icône (barre des tâches ou menu Démarrer sur ordinateur) ou un appui long (Android).
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- Il y avait une **différence de couleur** entre le fond, les côtés et le titre : j'ai demandé que le carnet et l'article du jour prennent tout l'écran avec le même fond.
+- J'ai demandé que « Du jour » soit un **zoom sur le tableau d'enquête**, avec une petite animation.
+- Je ne trouvais ni le bouton pour installer l'app, ni ma fonction perso : un bouton « Installer » a été ajouté, et Réglages explique où voir les raccourcis.
 
 ---
 
@@ -288,4 +291,50 @@ Pourquoi :
 - Titres : les titres jaunes en double (`vue__titre`) sont supprimés ; chaque vue garde un nom pour les lecteurs d'écran (`aria-label`). Le grand titre de l'en-tête change dans `afficherVue()` : « Le mouvement artistique du jour » sur Du jour, « Un mouvement artistique par jour » sur Carnet et Réglages. Sur téléphone, le titre passe sur 2 lignes : interligne serré (`line-height: 1.15`), lignes équilibrées (`text-wrap: balance`) et contenu descendu (`padding-top: 10rem`). Mesuré dans Chrome de 320 à 1280 px : au moins 36 px entre le titre et le contenu (44 px sur téléphone, avant : 20 px). Tous les tests relancés : OK. `CACHE_APP` en `v11`.
 
 **Corrections / ce que j'ai refusé** :
-<!-- À compléter avec tes mots -->
+- J'ai demandé que la **photo soit un peu plus haut que le texte**, d'abord sur ordinateur, puis aussi sur téléphone (la photo passe devant la feuille).
+- Dans le menu, « Du jour » passait sur 2 lignes : je voulais qu'il reste **sur une ligne**.
+- J'ai demandé de **préciser que c'est un mouvement artistique**, puis d'enlever le **double titre** jaune : le grand titre change selon l'écran.
+- Sur téléphone, le titre sur 2 lignes avait un **interligne trop grand** et pas assez d'espace avec le texte en dessous : corrigé et mesuré.
+
+---
+
+## 2026-12-22 — Mise en ligne
+
+**Objectif** : envoyer l'app sur mon espace et vérifier qu'elle marche en ligne.
+
+**Ce que j'ai fait** :
+- Dépôt GitHub créé : https://github.com/Maeli-Dong/un-par-jour (push de `main`). Vérifié sur GitHub : ni `api/identifiants.php`, ni `secret.txt`, ni `en-ligne/`.
+- Envoi par FTP dans `oeuvre/` : `index.html`, `manifest.json`, `sw.js`, `css/`, `js/`, `icons/`, `api/carnet.php` et `en-ligne/identifiants.php` (dans `oeuvre/api/`). Base importée avec `base/carnet.sql`.
+- Adresse officielle : https://oeuvre-maeli.techniques-graphiques.be/ (le même dossier `oeuvre/` répond aussi à https://maeli.techniques-graphiques.be/oeuvre/).
+
+**Ce qui a marché / échoué** :
+- Tous les fichiers de l'app répondent (200), avec le bon type. `api/identifiants.php` ne renvoie rien (0 octet) : le secret ne se voit pas. `secret.txt` et `scss/` ne sont pas sur le serveur.
+- API en ligne testée avec `curl` : lecture → 200 en JSON ; POST et DELETE sans clé → 401 ; PATCH → 405 ; avec la clé en ligne : POST → 201, PUT → 200, DELETE → 200 (la ligne de test est supprimée).
+- La page s'ouvre et affiche l'article du jour.
+- **Échec** : les tests automatiques dans Chrome (headless) reçoivent l'erreur **429** pour le manifeste, le CSS, le JS et `sw.js`. La cause est le pare-feu de l'hébergeur, qui bloque les navigateurs automatiques (même requête : 429 en se présentant comme « HeadlessChrome », 200 comme un Chrome normal). Ce n'est pas un problème de l'app, mais le service worker et l'installation doivent donc être vérifiés **à la main dans mon navigateur**. Vérifié le 2026-12-23 sur https://oeuvre-maeli.techniques-graphiques.be/ :
+  - [x] DevTools > Application : manifeste sans erreur, service worker actif
+  - [x] Garder un article avec la clé en ligne (Réglages)
+  - [x] Hors ligne (DevTools > Network > Offline) : l'app s'ouvre, le carnet affiche sa date
+  - [x] Installer l'app, puis clic droit / appui long sur l'icône : « Article du jour » et « Mon carnet » ouvrent le bon écran (Android ou Chrome sur ordinateur)
+
+**Corrections / ce que j'ai refusé** :
+- Aucune correction demandée à cette étape.
+
+---
+
+## 2026-12-23 — Vérification de la remise
+
+**Objectif** : relire la consigne point par point et vérifier que tout est prêt pour la remise.
+
+**Demandes à l'assistant** :
+- Comparer la consigne avec le projet, et compléter REMISE.md, CLAUDE.md et PILOTAGE.md.
+- Rappel : la note aux assistants IA demande un accompagnement pas à pas. J'ai commencé ainsi (étapes 1 à 5), puis j'ai demandé à l'assistant de faire les étapes suivantes, les bonus et le décor. La consigne autorise l'IA à condition que je puisse **expliquer chaque ligne** : le code est commenté en français pour ça, et ce journal garde la trace de ce que l'assistant a écrit.
+
+**Ce qui a marché / échoué** :
+- **Corrigé** : l'adresse de l'app. J'avais noté https://maeli.techniques-graphiques.be/oeuvre/, mais la consigne demande la forme `https://oeuvre-<espace>.techniques-graphiques.be/`. https://oeuvre-maeli.techniques-graphiques.be/ répond (app et API) : elle est maintenant dans REMISE.md, CLAUDE.md et `secret.txt`.
+- REMISE.md suit maintenant exactement les rubriques du modèle de la consigne. Les 3 liens répondent (application, dépôt, lecture du carnet).
+- Secrets : aucune des clés ni le mot de passe de la base ne se trouve dans l'historique Git (`git log -p --all`) ; `api/identifiants.php`, `secret.txt` et `en-ligne/` n'ont jamais été commités. Le modèle `api/identifiants.exemple.php` n'a pas de mot de passe.
+- **Reste un risque** : tous les commits précédents sont du 22 décembre, alors que la consigne veut des commits à des dates différentes. Ce commit-ci est du 23 ; les prochaines vérifications seront commitées d'autres jours.
+
+**Corrections / ce que j'ai refusé** :
+- Aucune correction demandée à cette étape.

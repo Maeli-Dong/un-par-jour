@@ -1,12 +1,18 @@
 # Remise « Un par jour »
 
-- **Prénom** : Maeli
-- **Sujet** : Un mouvement par jour
-- **Fonction personnelle** : Les raccourcis de l'icône (clé `shortcuts` de `manifest.json` : « Article du jour » → `?vue=jour`, « Mon carnet » → `?vue=carnet`)
-- **Application** : https://oeuvre-<!-- NOM DE L'ESPACE -->.techniques-graphiques.be/
-- **Dépôt** : <!-- https://github.com/.../... -->
-- **Backend** : PHP + MySQL (`api/carnet.php`, table `carnet` décrite dans `base/carnet.sql`)
-- **Lecture du carnet** : https://oeuvre-<!-- NOM DE L'ESPACE -->.techniques-graphiques.be/api/carnet.php
+Prénom : Maeli
+
+Sujet : Un mouvement par jour (onglet `mouvement`)
+
+Fonction personnelle : Les raccourcis de l'icône. Un appui long (Android) ou un clic droit (Chrome sur ordinateur) sur l'icône de l'app installée propose « Article du jour » et « Mon carnet » (clé `shortcuts` de `manifest.json`). Chaque raccourci ouvre directement le bon écran : `index.html?vue=jour` et `index.html?vue=carnet`, lus au démarrage par `js/app.js`.
+
+Application : https://oeuvre-maeli.techniques-graphiques.be/
+
+Dépôt : https://github.com/Maeli-Dong/un-par-jour
+
+Backend : PHP + MySQL (`api/carnet.php`, table `carnet` décrite dans `base/carnet.sql`, clé dans l'en-tête `X-Cle`)
+
+Lecture du carnet (adresse publique) : https://oeuvre-maeli.techniques-graphiques.be/api/carnet.php
 
 ## Bonus réalisés
 
