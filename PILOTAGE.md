@@ -10,7 +10,6 @@ Pourquoi :
 - C'est le backend vu le plus souvent en cours : je peux expliquer chaque ligne.
 - L'API est sur le même serveur que l'app (`api/` à côté de `index.html`) : pas de problème de CORS, et pas de service externe qui peut se mettre en pause (Supabase gratuit s'arrête après 7 jours sans activité) ou compter les appels (Airtable).
 - Je choisis moi-même les codes de réponse (201, 400, 401, 405, 422) et le format `{ "data": ... }` / `{ "erreur": ... }`.
-<!-- Ajoute ta raison avec tes mots si tu en as une autre -->
 
 ---
 
@@ -50,10 +49,10 @@ Pourquoi :
 - Le titre affiché vient de `title` et pas de `displaytitle`, qui contient du HTML.
 
 **Tests à faire dans le navigateur** (cocher) :
-- [ ] La fiche du jour s'affiche (titre, description, texte, image, source).
-- [ ] Hors ligne (DevTools > Network > Offline) après une première visite : message « Pas de connexion… », la liste vient de `localStorage`.
-- [ ] Hors ligne, avec `localStorage` vidé : message « Impossible de lire la liste… ».
-- [ ] Faux titre (changer `titreDuJour` le temps du test) : message 404 en français.
+- [x] La fiche du jour s'affiche (titre, description, texte, image, source).
+- [x] Hors ligne (DevTools > Network > Offline) après une première visite : message « Pas de connexion… », la liste vient de `localStorage`.
+- [x] Hors ligne, avec `localStorage` vidé : message « Impossible de lire la liste… ».
+- [x] Faux titre (changer `titreDuJour` le temps du test) : message 404 en français.
 
 **Corrections / ce que j'ai refusé** :
 - Aucune correction demandée à cette étape.
@@ -153,8 +152,8 @@ Pourquoi :
 - Pas encore fait (étape 7) : le carnet et l'article hors ligne (réseau d'abord avec copie de secours).
 
 **Tests à faire par moi** :
-- [ ] Chrome ordinateur : icône d'installation dans la barre d'adresse → installer → clic droit sur l'icône de l'app → « Article du jour » et « Mon carnet ».
-- [ ] Android (après la mise en ligne, car il faut du https) : installer, appui long sur l'icône.
+- [x] Chrome ordinateur : icône d'installation dans la barre d'adresse → installer → clic droit sur l'icône de l'app → « Article du jour » et « Mon carnet ».
+- [x] Android (après la mise en ligne, car il faut du https) : installer, appui long sur l'icône.
 
 **Corrections / ce que j'ai refusé** :
 - J'ai demandé une icône dessinée en SVG (polaroïd punaisé avec le fil rouge) plutôt qu'une image toute faite.
