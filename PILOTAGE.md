@@ -337,3 +337,145 @@ Pourquoi :
 
 **Corrections / ce que j'ai refusé** :
 - Aucune correction demandée à cette étape.
+
+---
+
+## 2026-12-27 — Comprendre l'app et la vérifier sur plusieurs jours
+
+**Objectif** : comprendre comment fonctionne mon application, et vérifier sur plusieurs jours qu'elle marche correctement.
+
+**Demandes à l'assistant** :
+- Je lui ai demandé de m'expliquer comment fonctionne l'app et toutes les étapes qu'elle avait faites :
+  - comment le site devient une app (PWA) : le manifeste, le service worker, le https ;
+  - `sw.js` ligne par ligne ;
+  - comment le mouvement du jour est choisi ;
+  - comment fonctionne la base de données.
+- Ce que j'ai compris :
+  - **Le mouvement du jour ne vient pas de la base.** Il vient de la liste de la feuille Google (lue par opensheet) et d'un calcul sur la date : nombre de jours depuis le 9 décembre 2026, puis `% nombre de titres` pour recommencer au début de la liste après le dernier titre.
+  - **La base MySQL ne contient que mon carnet** : les mouvements que j'ai gardés, avec ma note, la photo et la date. Le PHP écrit dedans seulement avec la clé (`X-Cle`), avec des requêtes préparées.
+  - **Le service worker est un aiguilleur.** Il garde une copie de l'app à l'installation et supprime les anciennes versions à l'activation. Ensuite, il choisit pour chaque demande : « cache d'abord » pour l'app et les images, « réseau d'abord » pour le carnet et les résumés Wikipédia.
+
+**Ce qui a marché / échoué** :
+- J'ai vérifié sur plusieurs jours, sur l'app installée et sur le site web :
+  - le mouvement change bien tous les jours ;
+  - le carnet garde les mouvements que je choisis ;
+  - on peut enregistrer plusieurs fois le même mouvement (chaque fois avec sa note et sa date).
+
+**Corrections / ce que j'ai refusé** :
+- Je veux une direction artistique plus riche, dans l'esprit du film *Enola Holmes* (voir l'entrée suivante).
+
+---
+
+## 2026-12-27 — Nouvelle direction artistique : un carnet victorien
+
+**Objectif** : une direction artistique plus riche, dans l'esprit du film *Enola Holmes* : Londres en 1884, papiers peints à fleurs, couleurs vives, énigmes et collages. Je m'inspire de l'ambiance, sans reprendre les images, le logo ni le titre du film.
+
+**Demandes à l'assistant** :
+- **Palette** (`_variables.scss`) : crème, sarcelle (bleu-vert), moutarde, rose corail, vert sauge et encre bleu nuit. Les anciens noms de variables (`$laiton`, `$fil-rouge`…) pointent vers les nouvelles couleurs, pour ne pas tout renommer.
+- **Fond des vues** (`_vue.scss`) : un papier peint victorien. Ce sont des rayures crème et des brins de fleurs dessinés en SVG directement dans le CSS (`url("data:image/svg+xml,…")`) : il n'y a rien à télécharger, donc ça marche hors ligne. Sur « Du jour », le motif est 2 fois plus grand, comme si on s'approchait du mur. Des gribouillis à l'encre (flèche, point d'interrogation, étoile) sont posés dans deux coins.
+- **En-tête** : « Dossier n° … » sur un ruban (nouveau mixin `ruban`, avec `clip-path`), et le titre en italique avec un trait moutarde tracé à la main.
+- **Fiche** :
+  - la photo devient un portrait victorien sur carton, avec un liseré doré ;
+  - le texte est sur une lettre en papier vergé, avec une fleur séchée dans le coin ;
+  - sous les papiers, un vieux plan de quartier à l'encre bleu-vert.
+- **Le titre en tuiles de lettres** : c'est une énigme qui se déchiffre. La nouvelle fonction `creerTitreEnTuiles()` (dans `app.js`) met chaque lettre dans une tuile (`textContent`, jamais `innerHTML`). Une fausse lettre au hasard (`data-faux`) la recouvre d'abord, puis s'efface, lettre après lettre (animation CSS, décalée par la variable `--i`). Le texte du titre ne change pas, et un lecteur d'écran lit le titre en entier (`aria-label`).
+- **Carnet** :
+  - des cartes de 4 couleurs pastel (`:nth-child`) ;
+  - les photos en portraits encadrés ;
+  - des fils bleu-vert ;
+  - des punaises moutarde, roses et bleu-vert ;
+  - une fleur au centre au lieu de l'étoile.
+- **Bouton « Garder »** : un cachet de cire rose.
+- **Menu** : une pilule crème, avec le bouton actif en rose.
+- **Réglages** : le contenu est posé sur une feuille de papier (nouveau bloc `feuille`), lisible par-dessus le papier peint.
+- **Icône de l'app** : redessinée dans la nouvelle palette (un portrait épinglé au papier peint bleu-vert), et PNG 192 et 512 px régénérés. Couleurs du manifeste mises à jour.
+- `CACHE_APP` en `v12`.
+
+**Ce qui a marché / échoué** :
+- **Échec 1** : pour les captures, MySQL et Apache n'étaient pas démarrés dans XAMPP. La commande de nettoyage des tests (« supprimer tout sauf le n° 6 ») a été bloquée, et heureusement : elle aurait effacé les mouvements que j'ai gardés ces derniers jours. **Corrigé** : les captures ont été faites avec un petit serveur temporaire, sans PHP et sans rien écrire dans la base. Le carnet de la capture est rempli avec des cartes d'exemple affichées seulement dans la page.
+- **Échec 2** : dans Réglages, le texte posé directement sur les fleurs du papier peint était difficile à lire. **Corrigé** : il est maintenant sur une feuille de papier.
+- Vérifié sur des captures (téléphone et ordinateur) : les fils restent accrochés aux punaises. Le déchiffrage du titre marche : juste après l'apparition, la tuile montre une fausse lettre, et 2,5 s après, la vraie. Le titre garde exactement son texte. Aucune erreur JavaScript.
+- À refaire quand XAMPP (Apache + MySQL) sera relancé : les tests automatiques complets, qui ont besoin du PHP et de la base.
+
+**Corrections / ce que j'ai refusé** :
+- **J'ai refusé ce style** après l'avoir vu : je suis revenue au tableau d'enquête sombre (version du dernier commit, restaurée avec `git checkout`). Rien de ce style n'a été gardé : ni le papier peint, ni les tuiles de lettres, ni l'icône. J'ai gardé seulement l'idée de changer la loupe, le carnet et le logo (entrée suivante).
+
+---
+
+## 2026-12-27 — Retour au tableau d'enquête : loupe réaliste, carnet en papier, nouveau logo
+
+**Objectif** : revenir à la direction artistique d'avant (pièce sombre, fil rouge), et changer seulement trois choses :
+- une loupe qui a l'air plus réelle ;
+- un carnet qui ressemble à une vraie page de carnet en papier, où les mouvements gardés sont reliés entre eux par du fil, sans l'étoile ;
+- un nouveau logo : un polaroïd sans forme dedans, avec une pince à dessin. J'ai donné 3 images d'inspiration : des polaroïds vides, une pince, du ruban adhésif.
+
+**Demandes à l'assistant** :
+- **Loupe** (`_fiche.scss`), dessinée en CSS sans image :
+  - le verre est transparent, avec des reflets, et plus sombre sur le bord (l'épaisseur de la lentille) ; `backdrop-filter` éclaircit un peu ce qui est dessous ;
+  - la monture en laiton est un anneau : un dégradé conique (`conic-gradient`, qui imite le métal poli), découpé par un masque (`mask`) pour que le centre reste transparent ;
+  - le manche est en bois veiné, avec une bague en laiton ;
+  - une ombre est portée sur le bureau.
+- **Carnet** (`_carnet.scss`) :
+  - la zone du carnet devient une page de carnet : lignes bleues, marge rouge, trous de reliure à gauche, taches de vieux papier, une 2e page dessous pour l'épaisseur, et « Mes mouvements gardés » écrit à la main en haut ;
+  - les mouvements gardés sont des polaroïds blancs (avec photo) ou des fiches cartonnées avec une ligne rouge (sans photo), sur 2 colonnes sur téléphone.
+- **Fil du carnet** (`tendreFils()` dans `app.js`) : l'étoile est supprimée (HTML, JavaScript et Sass). Le fil rouge relie maintenant chaque fiche à la suivante (1re → 2e → 3e…). Il passe derrière les fiches, et les punaises sont devant.
+- **Logo** (`icons/icone.svg`, puis PNG 192 et 512 px régénérés) : deux polaroïds penchés, la fenêtre de la photo vide et sombre, une pince à dessin noire avec ses poignées en fil d'acier, et trois étincelles dorées. Le dessin reste dans le cercle central pour Android.
+- `CACHE_APP` en `v12`.
+
+**Ce qui a marché / échoué** :
+- **Échec 1** : la 1re loupe ressemblait à un disque doré, parce que le dégradé de la monture passait aussi sous le verre. **Corrigé** : la monture est dessinée à part (`::before`) et découpée en anneau avec `mask`.
+- **Échec 2** : avec les fiches sur 2 colonnes, le test « ouvrir un article du carnet » cliquait dans l'espace vide autour des boutons Modifier et Retirer, et l'article ne s'ouvrait pas. C'était un vrai petit défaut. **Corrigé** : la zone des boutons laisse passer le clic (`pointer-events: none`), seuls les boutons l'attrapent (`pointer-events: auto`).
+- Tous les tests relancés : étapes 4 à 7, bonus, bouton Installer et article du carnet, **95 OK**, aucune erreur JavaScript. Après les tests, seules les lignes qu'ils avaient créées ont été supprimées. J'ai noté d'abord le plus grand `id` de ma base (6), puis supprimé ce qui était au-dessus : mon mouvement gardé n'a pas été touché.
+- Captures vérifiées (téléphone et ordinateur) : la loupe, la page du carnet, le fil d'une fiche à l'autre et le logo.
+
+**Corrections / ce que j'ai refusé** :
+- J'ai refusé le style victorien (entrée précédente) et demandé de revenir en arrière.
+- Pour le logo, je voulais un polaroïd **sans forme dedans**, mais je voulais garder la **pince**.
+- J'ai ensuite **refusé la page de carnet en papier** : je voulais des cadres suspendus à des fils (entrée suivante).
+
+---
+
+## 2026-12-27 — Le carnet en cadres suspendus
+
+**Objectif** : changer le carnet en suivant une image d'inspiration : des cadres blancs, épais, qui pendent chacun au bout d'un fil vertical, à des hauteurs différentes, sur un fond noir.
+
+**Demandes à l'assistant** :
+- **Sass** (`_carnet.scss`) :
+  - la page en papier est supprimée : le carnet est directement dans la pièce sombre ;
+  - chaque mouvement gardé est un cadre blanc avec une petite attache blanche au milieu du haut (`::before`). La photo est dans la fenêtre du cadre ; le titre, la date, la note et les boutons sont en dessous ;
+  - les cadres pendent à des hauteurs différentes (`:nth-child` avec des `margin-top`), et certains sont un peu plus petits ;
+  - chaque cadre se balance doucement autour de son attache (animation `balance`, `transform-origin: 50% 0`) : le point où le fil s'accroche ne bouge presque pas. Le cadre s'arrête au survol, pour être plus facile à cliquer, et ne bouge pas si le système demande moins d'animations.
+- **JavaScript** (`app.js`) :
+  - les cadres ne penchent plus (`--rotation` supprimée). Chacun reçoit une durée de balancement différente (`--duree`, calculée à partir de son numéro), pour qu'ils ne bougent pas tous ensemble ;
+  - sans photo, le cadre a une fenêtre sombre et vide (`carnet__vide`), comme sur l'image d'inspiration ;
+  - dans `tendreFils()`, le carnet dessine un fil vertical (`<line>`) du haut du carnet jusqu'à l'attache de chaque cadre, et plus de punaise. Les fils passent derrière les cadres.
+- **Fils** (`_fils.scss`) : nouveau modificateur `fils--suspension`, avec des fils fins et clairs.
+- `CACHE_APP` en `v13`.
+
+**Ce qui a marché / échoué** :
+- Captures vérifiées (téléphone et ordinateur) : chaque cadre pend à son fil. Sur téléphone, les fils de la 2e rangée passent derrière les cadres du dessus, comme sur l'image d'inspiration.
+- Le test des bonus comptait encore 2 dessins de fils et des punaises dans le carnet : je l'ai adapté (1 dessin, 1 fil par cadre).
+- Tous les tests relancés : **95 OK**, aucune erreur JavaScript. Après les tests, seules les lignes qu'ils avaient créées ont été supprimées (`id` au-dessus de 6).
+
+**Corrections / ce que j'ai refusé** :
+- J'ai refusé la page de carnet en papier de l'entrée précédente, et j'ai donné une image d'inspiration pour montrer ce que je voulais.
+
+## 2026-12-27 — La photo dans chaque cadre, et des fils qui tombent du haut
+
+**Objectif** : mettre une photo dans chaque cadre du carnet (même pour les vieux mouvements gardés) et faire tomber chaque fil du haut de la page.
+
+**Demandes à l'assistant** :
+- J'ai remarqué que le Fauvisme gardé dans mon carnet avait une fenêtre vide. La raison : je l'avais gardé avant que la colonne `image` existe dans la table, donc la base ne connaît pas sa photo (`image` vaut `NULL`).
+- **JavaScript** (`app.js`) :
+  - `mettreLaPhoto()` : crée une `<img>`, et remplace la fenêtre vide par la photo seulement quand elle est chargée (sinon le cadre garde sa fenêtre sombre). Puis les fils sont redessinés, car la hauteur du cadre a changé ;
+  - `chercherLaPhoto()` : pour un mouvement gardé sans photo, la page lit son résumé Wikipédia (une seule lecture par cadre, pas de boucle sur la liste des titres) et prend sa vignette (`thumbnail`). Si Wikipédia ne répond pas, le cadre reste vide, sans erreur ;
+  - dans `tendreFils()`, chaque fil part maintenant du haut de la vue (`hautDeLaVue`), donc du haut de l'écran, et descend jusqu'à l'attache du cadre.
+- `CACHE_APP` en `v14`.
+
+**Ce qui a marché / échoué** :
+- Vérifié dans mon vrai carnet : le Fauvisme a sa photo, et le fil sort du haut de l'écran.
+- Un test a échoué : « article jamais ouvert, hors ligne ». Ce n'était pas un défaut de l'app : en lisant le résumé pour trouver la photo, le carnet l'avait mis en cache, donc l'article était lisible hors ligne. J'ai adapté le test (le mouvement de test est gardé avec une photo, pour que le carnet ne lise pas son résumé).
+- Tous les tests relancés : **95 OK**, aucune erreur JavaScript. Seules les lignes créées par les tests ont été supprimées.
+
+**Corrections / ce que j'ai refusé** :
+- Les fils partaient du haut du carnet : j'ai demandé qu'ils sortent du haut de la page.

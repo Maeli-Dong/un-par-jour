@@ -60,13 +60,8 @@
       <p class="message" id="message-carnet" role="status">Ouverture du carnet…</p>
       <!-- Étape 7 : date des données du carnet (utile hors ligne : on voit leur âge) -->
       <p class="message message--discret" id="date-carnet" hidden></p>
-      <!-- Le tableau : un centre doré, et les fiches gardées reliées à lui par des fils (dessinés par app.js) -->
+      <!-- Le carnet : chaque mouvement gardé est un cadre qui pend à un fil tombant du haut (fils dessinés par app.js) -->
       <div class="carnet" id="carnet">
-        <div class="carnet__centre" id="carnet-centre" data-centre aria-hidden="true" hidden>
-          <svg class="carnet__embleme" viewBox="0 0 40 40">
-            <path d="M20 2 L23 17 L38 20 L23 23 L20 38 L17 23 L2 20 L17 17 Z" />
-          </svg>
-        </div>
         <!-- Les fiches gardées sont ajoutées ici par app.js (avec textContent) -->
         <ul class="carnet__liste" id="liste-carnet"></ul>
       </div>

@@ -408,7 +408,6 @@ let imageAGarder = '';
 // Les deux vues décorées (le fil y est dessiné) et le tableau du carnet
 const vueJour = document.getElementById('vue-jour');
 const tableauCarnet = document.getElementById('carnet');
-const centreCarnet = document.getElementById('carnet-centre');
 
 
 // ---------- Outils ----------
@@ -554,41 +553,72 @@ function afficherDateCarnet(reponse) {
   }
 }
 
+// Met une photo dans la fenêtre d'un cadre du carnet, à la place de la fenêtre vide.
+// Si l'image n'arrive pas (hors ligne, adresse cassée), la fenêtre vide reste : pas de trou.
+function mettreLaPhoto(vide, adresse) {
+  const image = creerElement('img', 'carnet__image');
+  image.alt = '';                          // décorative : le titre juste en dessous dit déjà de quoi il s'agit
+  image.addEventListener('load', function () {
+    vide.replaceWith(image);               // la photo remplace la fenêtre vide
+    tendreFils(tableauCarnet);             // le cadre a peut-être changé de taille : on retend les fils
+  });
+  image.src = adresse;                     // le chargement commence ici
+}
+
+// Pour un article gardé SANS photo : on lit son résumé Wikipédia (une seule demande,
+// seulement pour ce cadre-là) et on prend son image (thumbnail), s'il y en a une.
+async function chercherLaPhoto(vide, titre) {
+  try {
+    const reponse = await fetch(URL_WIKI + encodeURIComponent(titre));
+    if (!reponse.ok) {
+      return;                              // article introuvable : la fenêtre reste vide
+    }
+    const resume = await reponse.json();
+    if (resume.thumbnail && resume.thumbnail.source) {
+      mettreLaPhoto(vide, resume.thumbnail.source);
+    }
+  } catch (erreur) {
+    // Pas de réseau : la fenêtre reste vide, ce n'est pas grave
+  }
+}
+
 // Construit une fiche par article gardé : photo (s'il y en a une), titre, date, note,
 // et les boutons Modifier / Retirer (bonus).
 function afficherCarnet(articles) {
   listeCarnet.replaceChildren();
 
   if (articles.length === 0) {
-    centreCarnet.hidden = true;
     tendreFils(tableauCarnet);               // retire les anciens fils
     messageDans(messageCarnet, 'Le carnet est vide : garde ton premier mouvement depuis l\'écran « Du jour ».');
     return;
   }
   messageCarnet.hidden = true;
-  centreCarnet.hidden = false;
 
   articles.forEach(function (article) {
     const fiche = creerElement('li', 'carnet__fiche');
-    // Chaque fiche penche un peu, toujours de la même façon pour un même article :
-    // l'angle est calculé à partir de son numéro (entre -4 et +4 degrés).
-    // setProperty donne une valeur à la variable CSS --rotation (utilisée dans _carnet.scss).
-    const angle = ((Number(article.id) * 37) % 9) - 4;
-    fiche.style.setProperty('--rotation', angle + 'deg');
+    // Chaque cadre est suspendu à un fil et se balance doucement (animation dans _carnet.scss).
+    // Pour qu'ils ne bougent pas tous ensemble, chacun a sa durée (entre 4 et 6,5 s),
+    // calculée à partir de son numéro : toujours la même pour un même article.
+    // setProperty donne une valeur à la variable CSS --duree.
+    const duree = 4 + ((Number(article.id) * 37) % 6) * 0.5;
+    fiche.style.setProperty('--duree', duree + 's');
 
+    // Point d'accroche du fil : l'attache blanche, au milieu du haut du cadre
     const punaise = creerElement('span', 'carnet__punaise');
     punaise.dataset.punaise = '';
     fiche.append(punaise);
 
-    // Avec une image : la fiche devient une photo d'archive (sépia)
+    // La fenêtre du cadre : d'abord sombre et vide (pas de trou pendant le chargement)
+    const vide = creerElement('span', 'carnet__vide');
+    vide.setAttribute('aria-hidden', 'true');
+    fiche.append(vide);
     if (article.image) {
-      fiche.classList.add('carnet__fiche--photo');
-      const image = creerElement('img', 'carnet__image');
-      image.src = article.image;
-      image.alt = '';                        // décorative : le titre juste en dessous dit déjà de quoi il s'agit
-      image.loading = 'lazy';
-      image.addEventListener('load', function () { tendreFils(tableauCarnet); });
-      fiche.append(image);
+      // La photo enregistrée avec l'article prend la place de la fenêtre vide
+      mettreLaPhoto(vide, article.image);
+    } else {
+      // Pas de photo enregistrée (article gardé avant l'ajout de la colonne image) :
+      // on la demande à Wikipédia
+      chercherLaPhoto(vide, article.titre);
     }
 
     // Le titre est un bouton qui ouvre l'article (zoom dans la fiche).
@@ -883,8 +913,8 @@ function ajouterPunaise(svg, p) {
 
 // Dessine les fils d'un conteneur (la vue du jour ou le tableau du carnet).
 //   - les points d'attache sont les éléments [data-punaise] visibles ;
-//   - s'il y a un [data-centre] (carnet), chaque punaise est aussi reliée au centre ;
-//   - sinon (bureau), le fil part du bord gauche et sort par le bord droit.
+//   - carnet : chaque cadre pend à son propre fil, qui descend tout droit du haut ;
+//   - bureau (vue du jour) : le fil part du bord gauche et sort par le bord droit.
 function tendreFils(conteneur) {
   // On enlève les anciens fils
   conteneur.querySelectorAll(':scope > .fils').forEach(function (ancien) { ancien.remove(); });
@@ -907,21 +937,26 @@ function tendreFils(conteneur) {
 
   const svg = document.createElementNS(SVG, 'svg');
   const estCarnet = conteneur === tableauCarnet;
-  // fils--or (carnet, 1re photo) ou fils--rouge (bureau, 2e photo)
-  svg.setAttribute('class', 'fils ' + (estCarnet ? 'fils--or' : 'fils--rouge'));
+  // Vue du jour : fil rouge. Carnet : fils fins et clairs (fils--suspension).
+  svg.setAttribute('class', 'fils ' + (estCarnet ? 'fils--suspension' : 'fils--rouge'));
   svg.setAttribute('width', largeur);
   svg.setAttribute('height', hauteur);
   svg.setAttribute('aria-hidden', 'true');
 
-  const centre = conteneur.querySelector('[data-centre]');
-  if (centre && !centre.hidden) {
-    // Carnet : une toile. Chaque punaise reliée au centre, et à la suivante.
-    const c = centreDe(centre, boite);
-    points.forEach(function (p, i) {
-      ajouterFil(svg, c, p);
-      if (i > 0) {
-        ajouterFil(svg, points[i - 1], p);
-      }
+  if (estCarnet) {
+    // Carnet : un fil vertical, qui sort du HAUT DE L'ÉCRAN (le haut de la vue Carnet)
+    // et descend jusqu'à l'attache de chaque cadre.
+    // Le haut de la vue est au-dessus du carnet : sa position est donc négative (ex. -180).
+    const vue = conteneur.closest('.vue');
+    const hautDeLaVue = (vue.getBoundingClientRect().top - boite.top) / boite.echelle;
+    points.forEach(function (p) {
+      const fil = document.createElementNS(SVG, 'line');
+      fil.setAttribute('class', 'fils__trait');
+      fil.setAttribute('x1', p.x);
+      fil.setAttribute('y1', hautDeLaVue);
+      fil.setAttribute('x2', p.x);
+      fil.setAttribute('y2', p.y);
+      svg.append(fil);
     });
   } else {
     // Bureau : un seul fil rouge qui traverse tout, du bord gauche au bord droit
@@ -931,16 +966,10 @@ function tendreFils(conteneur) {
     }
   }
   if (estCarnet) {
-    // Carnet : les fils passent DERRIÈRE les fiches (fils--fond), et un 2e SVG
-    // par-dessus porte seulement les punaises.
+    // Carnet : les fils passent DERRIÈRE les cadres (fils--fond).
+    // Pas de punaise : l'attache blanche du cadre est dessinée en CSS (_carnet.scss).
     svg.classList.add('fils--fond');
-    const tetes = document.createElementNS(SVG, 'svg');
-    tetes.setAttribute('class', 'fils fils--or');
-    tetes.setAttribute('width', largeur);
-    tetes.setAttribute('height', hauteur);
-    tetes.setAttribute('aria-hidden', 'true');
-    points.forEach(function (p) { ajouterPunaise(tetes, p); });
-    conteneur.append(svg, tetes);
+    conteneur.append(svg);
   } else {
     // Bureau : le fil rouge passe PAR-DESSUS les papiers, comme sur la photo
     points.forEach(function (p) { ajouterPunaise(svg, p); });

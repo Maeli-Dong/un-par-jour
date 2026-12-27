@@ -34,10 +34,10 @@ Tests en ligne : l'hébergeur bloque les navigateurs automatiques (Chrome « hea
 | Fichier / dossier | Rôle |
 |---|---|
 | `index.html` | La page : en-tête, 4 vues (Du jour, Carnet, Article du carnet, Réglages), menu du bas |
-| `js/app.js` | Le JavaScript de l'app (sans framework). `tendreFils()` dessine en SVG les fils et les punaises entre les éléments `[data-punaise]` |
-| `scss/` | Sources Sass : `style.scss` importe les partiels (`_variables`, `_mixins`, `_base`, un partiel par bloc BEM : `entete`, `vue`, `message`, `fiche`, `garder`, `carnet`, `reglages`, `fils`, `memo`, `retour`, `menu`) |
+| `js/app.js` | Le JavaScript de l'app (sans framework). `tendreFils()` dessine en SVG les fils et les punaises entre les éléments `[data-punaise]` : vue du jour = un fil rouge d'un bord à l'autre ; carnet = un fil vertical par cadre, du haut de l'écran jusqu'à son attache. Un cadre sans photo (gardé avant la colonne `image`) cherche la vignette de son résumé Wikipédia (`chercherLaPhoto()`) |
+| `scss/` | Sources Sass : `style.scss` importe les partiels (`_variables`, `_mixins`, `_base`, un partiel par bloc BEM : `entete`, `vue`, `message`, `fiche`, `garder`, `carnet`, `reglages`, `fils`, `memo`, `retour`, `menu`). Direction artistique : tableau d'enquête dans une pièce sombre ; dans le carnet, chaque mouvement est un cadre blanc suspendu à un fil, qui se balance doucement |
 | `css/style.css` | CSS compilé (ne pas modifier à la main) |
-| `icons/icone.svg` | Dessin source de l'icône (sert aussi d'icône d'onglet) |
+| `icons/icone.svg` | Dessin source de l'icône : deux polaroïds vides tenus par une pince à dessin, avec des étincelles dorées (sert aussi d'icône d'onglet) |
 | `icons/icone-192.png`, `icons/icone-512.png` | Icônes de l'app, générées depuis le SVG |
 | `manifest.json` | Rend l'app installable : nom, icônes, couleurs, `standalone`, et les 2 raccourcis de l'icône (`?vue=jour`, `?vue=carnet`) |
 | `sw.js` | Service worker écrit à la main : app en « cache d'abord » ; carnet et article du jour en « réseau d'abord » avec copie de secours ; images des articles vus en cache (30 max) |
@@ -60,3 +60,5 @@ Tests en ligne : l'hébergeur bloque les navigateurs automatiques (Chrome « hea
 - Les vues prennent tout l'écran avec le même fond ; l'en-tête est transparent, posé par-dessus. Changer de vue lance un zoom (classes `vue--zoom-avant`, `vue--zoom-arriere`, `vue--fondu`). Ouvrir un article du carnet : `vue--plonge` sur le carnet puis zoom avant ; retour : `vue--recul` puis zoom arrière, sans recharger le carnet.
 - Après une modification de la mise en page, vérifier que les fils (`tendreFils()`) restent accrochés aux punaises, sur téléphone et sur ordinateur.
 - Contenu Wikipédia inséré avec `textContent`, jamais `innerHTML`.
+- Décor dessiné en CSS et en SVG, avec les polices du système (aucune image ni police à télécharger) : tout s'affiche hors ligne.
+- Tests : ne jamais vider la table `carnet` ; supprimer seulement les lignes créées par le test (leurs `id`).

@@ -1,93 +1,110 @@
-// Bloc BEM : carnet (le tableau d'enquête — 1re photo de référence)
-// Des documents et des photos d'archives éparpillés, reliés à un centre doré.
+// Bloc BEM : carnet (des cadres suspendus dans la pièce sombre)
+// Chaque mouvement gardé est un cadre blanc qui pend au bout de son propre fil.
+// Les fils descendent tout droit du haut (dessinés par tendreFils dans app.js).
 .carnet {
   position: relative;   // les fils (SVG) se placent par rapport à ce bloc
-  padding-bottom: $espace * 2;
-
-  // L'étoile dorée au centre de l'enquête
-  &__centre {
-    position: relative;
-    z-index: 4;
-    width: 3.2rem;
-    height: 3.2rem;
-    margin: $espace auto ($espace * 2.5);
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  &__embleme {
-    width: 100%;
-    height: 100%;
-    fill: $laiton;
-    filter: drop-shadow(0 0 0.6rem rgba($laiton, 0.7));
-  }
+  // En haut : la place pour voir les fils descendre jusqu'aux premiers cadres
+  padding: ($espace * 3) 0 ($espace * 2);
 
   &__liste {
     display: grid;
-    // autant de colonnes que la largeur le permet, chacune d'au moins 9 rem
+    // autant de colonnes que la largeur le permet, chacune d'au moins 7,25 rem
     // (2 colonnes sur téléphone, 4 sur ordinateur)
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-    gap: ($espace * 2.2) ($espace * 1.1);
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    gap: ($espace * 2.5) ($espace * 1.4);
     margin: 0;
-    padding: 0 ($espace * 0.5);
+    padding: 0;
     list-style: none;
   }
 
-  // Une pièce punaisée au tableau
+  // Un cadre blanc, épais, suspendu à un fil
   &__fiche {
     position: relative;
     z-index: 1;
     align-self: start;
-    padding: ($espace * 1.5) ($espace * 0.9) ($espace * 0.9);
-    background:
-      radial-gradient(circle at 85% 12%, rgba(130, 85, 30, 0.22), transparent 40%),
-      linear-gradient(175deg, #ece2cb, $papier-vieux);
+    padding: 0.6rem 0.6rem 0.8rem;
+    background: $blanc-polaroid;
     color: $encre;
     font-family: $police-texte;
     font-size: 0.85rem;
-    box-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.65);
-    // --rotation est donnée par app.js (un angle par article)
-    transform: rotate(var(--rotation, 0deg));
+    box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.7);
+    // Le cadre se balance autour de son attache (le milieu du haut) :
+    // le point où le fil s'accroche ne bouge donc presque pas.
+    // --duree est donnée par app.js (une durée par article)
+    transform-origin: 50% 0;
+    animation: balance var(--duree, 5s) ease-in-out infinite alternate;
     transition: box-shadow 0.25s, filter 0.25s;
 
-    // Survol : la fiche s'éclaire et son ombre grandit.
-    // (Elle ne bouge pas : les punaises, dessinées dans le SVG, resteraient sur place.)
-    &:hover {
-      box-shadow: 0 1.1rem 2.2rem rgba(0, 0, 0, 0.8), 0 0 1.2rem rgba($laiton, 0.25);
-      filter: brightness(1.06);
+    // L'attache blanche, posée au milieu du bord du haut (comme sur la photo d'inspiration)
+    &::before {
+      content: '';
+      position: absolute;
+      top: -0.55rem;
+      left: 50%;
+      width: 1.4rem;
+      height: 0.6rem;
+      margin-left: -0.7rem;
+      background: $blanc-polaroid;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     }
 
-    // Une fiche sur trois descend un peu : l'ensemble a l'air éparpillé
-    &:nth-child(3n + 2) {
+    // Survol : le cadre s'arrête de bouger (plus facile à cliquer) et s'éclaire
+    &:hover {
+      animation-play-state: paused;
+      box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.7), 0 0 1.4rem rgba(255, 255, 255, 0.12);
+      filter: brightness(1.04);
+    }
+
+    // Les cadres pendent à des hauteurs différentes (fils plus ou moins longs)
+    &:nth-child(4n + 2) {
+      margin-top: $espace * 4;
+    }
+
+    &:nth-child(4n + 3) {
       margin-top: $espace * 1.5;
     }
 
-    // Modificateur : une photo d'archive (l'article avait une image)
-    &--photo {
-      padding: 0.55rem 0.55rem ($espace * 0.9);
-      background: #e9e4d6;
+    &:nth-child(4n) {
+      margin-top: $espace * 5.5;
+    }
+
+    // … et n'ont pas tous la même taille
+    &:nth-child(3n + 2) {
+      justify-self: center;
+      width: 86%;
+    }
+
+    // Moins d'animations demandé par le système : les cadres restent immobiles
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
     }
   }
 
-  // Point d'accroche des fils dorés
+  // Point d'accroche du fil : le haut de l'attache blanche
   &__punaise {
     position: absolute;
-    top: 0.45rem;
+    top: -0.55rem;
     left: 50%;
     width: 1px;
     height: 1px;
   }
 
-  // Photo d'archive : noir et blanc vieilli (sépia)
+  // La photo, carrée, dans la fenêtre du cadre
   &__image {
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1;
     object-fit: cover;
     margin-bottom: 0.6rem;
-    filter: grayscale(1) sepia(0.55) contrast(1.1) brightness(0.92);
-    border: 1px solid rgba(0, 0, 0, 0.25);
+    background: #0c0a09;
+    filter: grayscale(0.3) sepia(0.3) contrast(1.05);
+  }
+
+  // Sans photo : la fenêtre reste sombre et vide (avec un léger reflet en biais)
+  &__vide {
+    display: block;
+    aspect-ratio: 1;
+    margin-bottom: 0.6rem;
+    background: linear-gradient(135deg, #2a2521, #14110f 45%, #0a0807);
   }
 
   &__titre {
@@ -139,6 +156,9 @@
     margin-top: 0.7rem;
     padding-top: 0.5rem;
     border-top: 1px dashed rgba($encre, 0.3);
+    // L'espace vide autour des boutons laisse passer le clic : il ouvre l'article.
+    // Seuls les boutons eux-mêmes attrapent le clic (pointer-events: auto plus bas).
+    pointer-events: none;
 
     &[hidden] {
       display: none;
@@ -146,6 +166,7 @@
   }
 
   &__action {
+    pointer-events: auto;   // le bouton, lui, reçoit le clic (voir __actions)
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -211,5 +232,16 @@
     z-index: 2;
     margin: 0.5rem 0 0;
     font-size: 0.75rem;
+  }
+}
+
+// Le cadre se balance doucement à gauche puis à droite
+@keyframes balance {
+  from {
+    transform: rotate(-1.2deg);
+  }
+
+  to {
+    transform: rotate(1.2deg);
   }
 }
