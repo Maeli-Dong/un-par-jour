@@ -479,3 +479,24 @@ Pourquoi :
 
 **Corrections / ce que j'ai refusé** :
 - Les fils partaient du haut du carnet : j'ai demandé qu'ils sortent du haut de la page.
+
+## 2026-12-27 — Titre lisible au-dessus des fils, cadres à la largeur du titre
+
+**Objectif** : que le fil du carnet se voie moins derrière le grand titre, et qu'aucun titre ne dépasse de son cadre.
+
+**Demandes à l'assistant** :
+- **En-tête** (`_entete.scss`) : une petite ombre floue, en ovale, derrière le titre (`::before` avec un dégradé radial sombre, placé derrière le texte grâce à `z-index: -1` et `isolation: isolate`), et une ombre douce autour des lettres (`text-shadow`).
+- **Carnet** (`_carnet.scss`) :
+  - les cadres sont rangés avec `flex-wrap` au lieu d'une grille. Chacun a une largeur normale (`--largeur` : 9 rem sur téléphone, 10,5 rem sur ordinateur) ;
+  - `min-width: min-content` : un cadre n'est jamais plus étroit que le mot le plus long de son titre. Par exemple, le cadre de « Postimpressionnisme » s'élargit et peut être seul sur sa rangée ;
+  - `contain: inline-size` sur la note, les boutons et le champ : eux ne font pas élargir le cadre, seul le titre compte.
+- `CACHE_APP` en `v15`.
+
+**Ce qui a marché / échoué** :
+- Mesure avec les 85 titres de la liste, sur 2 téléphones (360 et 390 px de large) et sur ordinateur : aucun titre ne dépasse plus de son cadre.
+- Une première mesure montrait encore l'ancien carnet : le navigateur de test gardait une vieille version en cache. Avec un profil neuf, tout était à jour.
+- Les fils restent accrochés aux attaches. Tous les tests relancés : **95 OK**. Seules les lignes créées par les tests ont été supprimées.
+
+## 2026-12-27 — Ce que j'ai compris
+
+Après chaque étape, j'ai demandé à l'IA de m'expliquer le code (le service worker ligne par ligne, la base de données, le calcul du mouvement du jour). Je l'ai relu et vérifié moi-même, sur l'app et sur le site, pendant plusieurs jours.

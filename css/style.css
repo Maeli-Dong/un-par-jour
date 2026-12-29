@@ -44,15 +44,25 @@ main {
   font-size: 0.8rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+  text-shadow: 0 0 0.5rem rgba(20, 17, 15, 0.95), 0 0 1rem rgba(20, 17, 15, 0.9);
 }
 .entete__titre {
+  position: relative;
+  isolation: isolate;
   margin: 0.25em 0 0;
   font-size: clamp(1.6rem, 6vw, 2.2rem);
   line-height: 1.15;
   text-wrap: balance;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: normal;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 0 0.5rem rgba(20, 17, 15, 0.95), 0 0 1.2rem rgba(20, 17, 15, 0.9), 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.entete__titre::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.5em -0.8em;
+  background: radial-gradient(closest-side, rgba(20, 17, 15, 0.95) 55%, rgba(20, 17, 15, 0));
 }
 .entete__installer {
   position: absolute;
@@ -460,17 +470,27 @@ main {
   padding: 3rem 0 2rem;
 }
 .carnet__liste {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+  --largeur: 9rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
   gap: 2.5rem 1.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+@media (min-width: 40rem) {
+  .carnet__liste {
+    --largeur: 10.5rem;
+  }
+}
 .carnet__fiche {
   position: relative;
   z-index: 1;
-  align-self: start;
+  flex: 0 0 auto;
+  width: var(--largeur);
+  min-width: min-content;
   padding: 0.6rem 0.6rem 0.8rem;
   background: #f3f0e8;
   color: #2a2521;
@@ -507,8 +527,7 @@ main {
   margin-top: 5.5rem;
 }
 .carnet__fiche:nth-child(3n+2) {
-  justify-self: center;
-  width: 86%;
+  width: calc(var(--largeur) * 0.86);
 }
 @media (prefers-reduced-motion: reduce) {
   .carnet__fiche {
@@ -560,6 +579,9 @@ main {
   display: block;
   font-size: 0.7rem;
   opacity: 0.65;
+}
+.carnet__note, .carnet__actions, .carnet__edition, .carnet__message {
+  contain: inline-size;
 }
 .carnet__note {
   margin: 0.5rem 0 0;

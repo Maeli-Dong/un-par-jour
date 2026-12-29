@@ -17,7 +17,7 @@
 
 // Noms des caches. Changer CACHE_APP (v3, v4...) à chaque modification
 // d'un fichier de l'app : sinon les visiteurs gardent l'ancienne version.
-const CACHE_APP = 'mouvement-app-v14';
+const CACHE_APP = 'mouvement-app-v15';
 const CACHE_DONNEES = 'mouvement-donnees-v1';
 const CACHE_IMAGES = 'mouvement-images-v1';
 

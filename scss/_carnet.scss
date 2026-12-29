@@ -7,21 +7,35 @@
   padding: ($espace * 3) 0 ($espace * 2);
 
   &__liste {
-    display: grid;
-    // autant de colonnes que la largeur le permet, chacune d'au moins 7,25 rem
-    // (2 colonnes sur téléphone, 4 sur ordinateur)
-    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    // Largeur normale d'un cadre : 2 par rangée sur téléphone, 4 sur ordinateur
+    --largeur: 9rem;
+    // Les cadres se rangent les uns à côté des autres et passent à la rangée
+    // suivante quand il n'y a plus de place. Un cadre plus large (titre long)
+    // peut donc être seul sur sa rangée.
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
     gap: ($espace * 2.5) ($espace * 1.4);
     margin: 0;
     padding: 0;
     list-style: none;
+
+    @media (min-width: 40rem) {
+      --largeur: 10.5rem;
+    }
   }
 
   // Un cadre blanc, épais, suspendu à un fil
   &__fiche {
     position: relative;
     z-index: 1;
-    align-self: start;
+    flex: 0 0 auto;
+    width: var(--largeur);
+    // … mais jamais plus étroit que le mot le plus long du titre :
+    // le cadre s'élargit pour que le titre ne dépasse pas.
+    // (min-content = la largeur du plus long mot qui ne peut pas être coupé)
+    min-width: min-content;
     padding: 0.6rem 0.6rem 0.8rem;
     background: $blanc-polaroid;
     color: $encre;
@@ -70,8 +84,7 @@
 
     // … et n'ont pas tous la même taille
     &:nth-child(3n + 2) {
-      justify-self: center;
-      width: 86%;
+      width: calc(var(--largeur) * 0.86);
     }
 
     // Moins d'animations demandé par le système : les cadres restent immobiles
@@ -136,6 +149,15 @@
     display: block;
     font-size: 0.7rem;
     opacity: 0.65;
+  }
+
+  // contain: inline-size → la note, les boutons et le champ ne font PAS élargir
+  // le cadre (sinon une longue note donnerait un cadre immense) : seul le titre compte.
+  &__note,
+  &__actions,
+  &__edition,
+  &__message {
+    contain: inline-size;
   }
 
   &__note {

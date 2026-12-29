@@ -17,9 +17,13 @@
     font-size: 0.8rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
+    text-shadow: 0 0 0.5rem rgba($noir, 0.95), 0 0 1rem rgba($noir, 0.9);
   }
 
   &__titre {
+    // position + isolation : l'ombre (::before) se place derrière le titre
+    position: relative;
+    isolation: isolate;
     margin: 0.25em 0 0;
     // Taille qui s'adapte à l'écran : 1.6rem sur téléphone, jusqu'à 2.2rem sur ordinateur
     font-size: clamp(1.6rem, 6vw, 2.2rem);
@@ -29,7 +33,23 @@
     text-wrap: balance;
     font-family: $police-titre;
     font-weight: normal;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    // Une ombre douce tout autour des lettres : le fil du carnet, qui passe
+    // derrière le titre, se voit moins et le titre reste lisible
+    text-shadow:
+      0 0 0.5rem rgba($noir, 0.95),
+      0 0 1.2rem rgba($noir, 0.9),
+      0 2px 6px rgba(0, 0, 0, 0.7);
+
+    // Une petite ombre floue, en ovale, posée derrière le titre :
+    // le fil du carnet s'efface en passant derrière
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;          // derrière le texte du titre
+      inset: -0.5em -0.8em; // un peu plus grande que le titre
+      // dégradé en ovale : très sombre au centre, transparent sur les bords
+      background: radial-gradient(closest-side, rgba($noir, 0.95) 55%, rgba($noir, 0));
+    }
   }
 
   // Le bouton « Installer », discret, en haut à droite
